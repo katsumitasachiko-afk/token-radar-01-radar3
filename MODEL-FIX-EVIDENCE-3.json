@@ -1,0 +1,364 @@
+{
+  "round": 3,
+  "audit_date_utc": "2026-12-03",
+  "base_commit": "f81fc1f",
+  "production_commit_retained": "225e88636f0450b67845086c862fd24a66141734",
+  "anchor": "091dc855ac09e8fed8be59c8ddfeba8f356d7b90",
+  "competition_round": "34506501",
+  "verdict": "BELUM",
+  "adoption": {
+    "adopted": false,
+    "reason": "Fresh random AUC passes .70 but loses to the same-split broad-label R1 reference; P@40 loses, k is unstable, random valuation loses to the five-salt baseline, and within-fold AUC does not improve over the broad reference.",
+    "production_model_changed": false,
+    "dashboard_changed": false,
+    "out_changed": false,
+    "screenshots_changed": false,
+    "exception_used": false
+  },
+  "snapshot": {
+    "kit": "token-radar-01-kit-97",
+    "as_of": "2026-11-14",
+    "protocols": 758,
+    "watchlist": 40,
+    "bytes": 247940,
+    "sha256": "42a71213519479f3a180cc5010cbbf6bd18a2447fa0ad29e4c5122b6c9184393"
+  },
+  "label_decision": {
+    "main": "1 iff gecko_id OR symbol is a string whose trimmed length is positive; 0 otherwise",
+    "old": "1 iff mcap_usd is non-null",
+    "sensitivity_only": "1 iff gecko_id is a non-empty string",
+    "main_positive_rows": 416,
+    "main_negative_rows": 342,
+    "main_base_rate": 0.5488126649076517,
+    "old_positive_rows": 144,
+    "gecko_only_positive_rows": 158,
+    "empty_identifier_strings": 0,
+    "interpretation": "Recorded association with an existing token, not a future launch event. Symbol-only assertions were not independently verified externally."
+  },
+  "sanity": {
+    "total": {"rows": 758, "both_identifiers": 158, "symbol_only": 258, "gecko_only": 0, "neither_identifier": 342},
+    "old_positives": {"rows": 144, "gecko": 144, "symbol_only": 0, "gecko_only": 0, "nonpositive_mcap": 16},
+    "flippers": {"rows": 272, "both_identifiers": 14, "symbol_only": 258, "gecko_only": 0, "unique_symbols": 166, "repeated_symbol_groups": 66, "rows_in_repeated_symbol_groups": 172, "excess_rows_over_one_per_symbol": 106, "max_symbol_multiplicity": 5, "most_repeated_symbols": ["AERO", "FRAX", "JUP", "MET", "SUN"]},
+    "neither": {"rows": 342, "mcap_nonnull": 0},
+    "flipper_overlap_old_correction": {
+      "distinct_symbols": 9,
+      "flipper_rows": 14,
+      "symbols": [{"symbol": "AAVE", "rows": 4}, {"symbol": "SUSHI", "rows": 2}, {"symbol": "SWAP", "rows": 2}, {"symbol": "B2", "rows": 1}, {"symbol": "GT", "rows": 1}, {"symbol": "HDX", "rows": 1}, {"symbol": "PUMP", "rows": 1}, {"symbol": "QI", "rows": 1}, {"symbol": "QUICK", "rows": 1}],
+      "overlapping_gecko_ids": 0,
+      "note": "Coordinator's 14 symbols means 14 rows; there are 9 distinct overlapping symbols."
+    },
+    "all_broad_positive_symbols": {"unique": 301, "repeated_groups": 72, "rows_in_repeated_groups": 187, "excess_rows": 115},
+    "aave_example": {"symbol": "AAVE", "old_positive": ["aave-v2"], "flippers": ["aave-horizon-rwa", "aave-v1", "aave-v3", "aave-v4"]},
+    "symbol_homonym_example": {"symbol": "MET", "flippers": ["meteora-damm-v1", "meteora-damm-v2", "meteora-dlmm", "meteora-vaults", "metronome-synth"]},
+    "top_flipper_categories": [{"category": "Dexs", "rows": 62}, {"category": "Lending", "rows": 44}, {"category": "Liquid Staking", "rows": 29}],
+    "top_neither_categories": [{"category": "CEX", "rows": 42}, {"category": "Liquid Staking", "rows": 38}, {"category": "Risk Curators", "rows": 34}, {"category": "Bridge", "rows": 28}],
+    "board": {"rows": 178, "mcap_nonnull": 0, "gecko_nonempty": 0, "symbol_nonempty": 0, "broad_positive": 0, "source_fields_match": true, "watchlist_covered": 40},
+    "watchlist": {"rows": 40, "flippers": 0, "broad_positive": 0}
+  },
+  "cohort_diagnosis": {
+    "quintiles": [
+      {"cohort": 1, "start": "2021-10-20", "end": "2023-07-04", "rows": 129, "old_positive": 39, "broad_positive": 101, "gecko_positive": 44},
+      {"cohort": 2, "start": "2023-07-04", "end": "2024-08-26", "rows": 128, "old_positive": 27, "broad_positive": 84, "gecko_positive": 30},
+      {"cohort": 3, "start": "2024-08-26", "end": "2025-05-20", "rows": 127, "old_positive": 17, "broad_positive": 59, "gecko_positive": 18},
+      {"cohort": 4, "start": "2025-05-20", "end": "2026-02-02", "rows": 132, "old_positive": 14, "broad_positive": 45, "gecko_positive": 15},
+      {"cohort": 5, "start": "2026-02-02", "end": null, "rows": 129, "old_positive": 9, "broad_positive": 38, "gecko_positive": 9}
+    ],
+    "tertiles": [
+      {"cohort": "T1", "rows": 215, "old_positive": 58, "broad_positive": 165, "gecko_positive": 65},
+      {"cohort": "T2", "rows": 215, "old_positive": 26, "broad_positive": 89, "gecko_positive": 28},
+      {"cohort": "T3", "rows": 215, "old_positive": 22, "broad_positive": 73, "gecko_positive": 23}
+    ],
+    "dated": {"rows": 645, "old_positive": 106, "broad_positive": 327, "gecko_positive": 116},
+    "undated": {"rows": 113, "old_positive": 38, "broad_positive": 89, "gecko_positive": 42},
+    "conclusion": "Broad label preserves a strong monotonically declining listing-cohort base-rate gradient; undated rows remain a different population."
+  },
+  "univariate_old_quintile_tests": {
+    "order": ["Q1", "Q2", "Q3", "Q4"],
+    "old_label": {
+      "age_days": [0.5504217088, 0.4029411765, 0.387409201, 0.7597222222],
+      "ln_tvl": [0.4184085075, 0.4304812834, 0.5811138015, 0.6814814815],
+      "category_relative_tvl": [0.4708470847, 0.3903743316, 0.4812348668, 0.7157407407],
+      "category_relative_growth": [0.4345434543, 0.5256684492, 0.4098062954, 0.2287037037]
+    },
+    "broad_label": {
+      "age_days": [0.6678841991, 0.4527666999, 0.3932311622, 0.4950838635],
+      "ln_tvl": [0.5162337662, 0.5039880359, 0.5856960409, 0.6330248699],
+      "category_relative_tvl": [0.5987554113, 0.5610667996, 0.5601532567, 0.7087912088],
+      "category_relative_growth": [0.4580627706, 0.4351944167, 0.4684546616, 0.3633603239],
+      "raw_growth_null_imputed_zero": [0.490530303, 0.4616151545, 0.5504469987, 0.3729034124],
+      "chain_count": [0.4920183983, 0.4218594217, 0.4883780332, 0.53470214],
+      "cohort_tvl_rank": [0.5236742424, 0.5024925224, 0.5850574713, 0.6318681319]
+    },
+    "conclusion": "TVL sign reversals are reduced on old splits, but not eliminated on fresh temporal folds. Age and chain effects remain unstable."
+  },
+  "historical_production_old_label_old_splits": {
+    "label": "mcap_usd non-null",
+    "random": {"auc": 0.6729, "brier": 0.1652, "precision_at_40": 0.35, "positives": 37, "test_rows": 165},
+    "quintile_pooled": {"auc": 0.6283, "brier": 0.1121, "precision_at_40": 0.25, "positives": 67, "test_rows": 516},
+    "quintile_auc": [0.5171, 0.4262, 0.3874, 0.8259],
+    "within_fold_pair_weighted_auc": 0.5101650975576477,
+    "valuation": {"random": 2.614, "pooled": 2.242, "random_mean": 2.988, "random_five_salt": 3.004, "pooled_mean": 2.581, "pooled_five_salt": 2.999, "beats_both_both_splits": true, "test_comparators_random": 28, "test_comparators_pooled": 61},
+    "k": {"full": 0.1, "random": 0.65, "temporal": [0.5, 0.5, 0.65, 0.25]},
+    "comparison_limit": "Label, test population and per-fit odds recipe selection differ from fresh R3. Do not interpret direct differences as same-target model improvements."
+  },
+  "fixed_r1_reference_refit_old_splits": {
+    "recipe_is_saved_full_fit_not_405_recipe_selector": true,
+    "old_label": {"random_auc": 0.707347973, "random_brier": 0.1572300685, "random_p40": 0.375, "pooled_auc": 0.6083169897, "within_auc": 0.5787965616291718},
+    "broad_label": {"random_auc": 0.8341253341, "random_brier": 0.1725317411, "random_p40": 0.925, "pooled_auc": 0.7184467501, "within_auc": 0.6480339499706119, "fold_auc": [0.6699134199, 0.6136590229, 0.5634738186, 0.7602660497]},
+    "gecko_only": {"random_auc": 0.7062922297, "random_brier": 0.1529559871, "random_p40": 0.375, "pooled_auc": 0.5910910911, "within_auc": 0.5884709835788289}
+  },
+  "exploration_old_splits_only": {
+    "candidates": 27,
+    "splits": "exposed hash97 and production four expanding quintiles",
+    "l2_grid": [0.03, 0.1, 0.3],
+    "cohort_definitions": ["training-date tertiles", "calendar year"],
+    "feature_packs": [["tvl_rank"], ["tvl_rank", "growth_relative"], ["tvl_z", "growth_relative", "age_relative"], ["tvl_rank", "tvl_relative", "growth_relative", "age_relative"]],
+    "all_retain_r1_full_recipe": true,
+    "eligible_cohort_candidates_random_at_least_reference": 0,
+    "fallback_selection": "highest pair-weighted within-fold AUC among cohort variants; disclose small old-random regression",
+    "selected": {"id": "tertile-1-l2-0.03", "l2": 0.03, "cohort": "tertile", "extras": ["tvl_rank"], "random_auc": 0.831006831, "random_brier": 0.1698219264, "random_p40": 0.925, "pooled_auc": 0.7216356424, "within_auc": 0.6551952788204495, "fold_auc": [0.6680194805, 0.6196410768, 0.5719029374, 0.7770387507]},
+    "base_l2_003": {"random_auc": 0.8317493317, "within_auc": 0.6539354154087064},
+    "interpretation": "Most exploratory improvement comes from L2; rank adds only .001260 within AUC at matched L2. Old outcomes are selection-exposed."
+  },
+  "frozen_spec": {
+    "path_outside_repo": "../.out-test/FROZEN-SPEC-R3.md",
+    "bytes": 9496,
+    "sha256": "71d5a7b60c67971451fce12b4cc976091a4b7ab70d499c0ac84ee737d633ac41",
+    "written_mtime_utc": "2026-12-03T22:11:28.578Z",
+    "freeze_manifest_mtime_utc": "2026-12-03T22:13:39.858Z",
+    "evaluation_marker_mtime_utc": "2026-12-03T22:13:53.577Z",
+    "frozen_before_fresh": true,
+    "changed_after_fresh_started": false,
+    "bug_correction_or_refreeze": false,
+    "odds": {
+      "main_label": "non-empty gecko_id OR symbol",
+      "age": "snapshot as-of UTC whole days; missing -> training median; age_missing, ln(age+1), hinges max(0,ln(age+1)-ln(knot+1)) at 180/365/730 days",
+      "chain_count": true,
+      "chain_identity": ["Ethereum", "Solana", "Arbitrum", "Base", "Optimism", "Binance", "Polygon", "Avalanche", "Bitcoin"],
+      "tvl": "ln(max(1,TVL)) minus train-category median log TVL; unseen category -> train-global median",
+      "age_tvl_interaction": "(ln(age+1)-ln(median_train_age+1))*(ln(max(1,TVL))-median_train_ln_TVL)",
+      "growth": "change_7d minus train-category median, clamp [-100,100]; missing -> category median; absent/unseen category -> global median",
+      "categories": "one-hot categories with train count >=15 sorted lexically plus Rare / unseen; null category -> Other",
+      "cohort_extra": {
+        "name": "cohort_tertile:tvl_rank",
+        "boundaries": "Sort dated TRAIN rows by (listed_at,slug), take dates at floor(n/3),floor(2n/3); same dates stay together",
+        "membership": "before boundary1 -> 0, boundary1<=date<boundary2 -> 1, >=boundary2 -> 2, null date -> missing",
+        "percentile": "(count of cohort TRAIN lnTVL < row lnTVL + .5*count equal) / cohort TRAIN n",
+        "unseen_empty_bucket": "use global training log-TVL empirical distribution",
+        "future_dates": "map to latest training tertile; no test quantiles used"
+      },
+      "preprocessing": "Every bucket, median, ECDF, cohort boundary, mean and population SD learned from each fit's train only; zero SD ->1",
+      "l2": 0.03,
+      "solver": "existing deterministic Newton/IRLS + Cholesky, mean log-loss plus L2; intercept unpenalized; max30 iterations; max-step tolerance1e-7",
+      "feature_selection_after_freeze": false,
+      "forbidden_predictors": ["mcap_usd", "gecko_id", "symbol", "slug", "name"]
+    },
+    "reference": {"recipe": "same R1 full-fit recipe before cohort extra", "l2": 0.1, "label": "same broad label", "train": "same fresh train rows", "new_405_search": false},
+    "constant": {"probability": "each split's training positive fraction", "temporal": "pool fold-specific constants", "p40_tie_break": "lexical slug", "expected_random_tie_p40": "test positive fraction, reporting only"},
+    "valuation": {
+      "changed_from_production": false,
+      "eligibility": "positive TVL and positive recorded mcap",
+      "curve": "production global log10 OLS/category shrinkage, slope n/(n+18)*Sxx/(Sxx+1), center n/(n+18)",
+      "k_grid": [0, 0.1, 0.25, 0.4, 0.5, 0.65, 0.8, 1],
+      "selection": "minimum pooled inner median factor error; exact ties lower k",
+      "full_random_inner": "comparator leave-one-out",
+      "temporal_inner": "production four expanding listing-date quintiles recomputed only within train comparators",
+      "prediction": "clamp(10^(mean_train_log_mcap+k*(category_curve_log_mcap-mean_train_log_mcap)),1,max_train_mcap)",
+      "baselines": ["train geometric-mean mcap", "arithmetic mean of five salt-specific median factor errors"],
+      "salts": [17825, 4660, 39321, 1, 43981],
+      "pooled_aggregation": "pool per-row factor errors per salt before each median; then average five medians",
+      "global_k_override": null,
+      "sensitivity_only": ["alternate inner selector design on each fresh train", "predeclared fixed grid scored once on fresh tests, without selection"]
+    },
+    "fresh_random": "hash32(slug,0x9a3c)%5===0 is test; all remaining rows train",
+    "fresh_temporal": "A: dates<2024-05-15 train -> [2024-05-15,2025-08-07) test; B: dates<2025-08-07 train -> dates>=2025-08-07 test; undated excluded",
+    "within_metric": "sum(AUC_fold*n_positive_fold*n_negative_fold)/sum(n_positive_fold*n_negative_fold)",
+    "bootstrap": {"resamples": 1000, "seed": "0x33f123", "unit": "rows, separately within temporal folds", "model_refits": false},
+    "single_run_guard": "exclusive wx marker before first fresh fit; refuse existing marker/results",
+    "sensitivity_gecko_is_reporting_only": true,
+    "gate_precision_interpretation": "Strictly exceed reference P@40 on both random and pooled; outcome also fails on random alone",
+    "k_stability_interpretation": "full/random/A/B production k range spans <=1 adjacent grid step; no global override proposed"
+  },
+  "fresh_evaluation_once": {
+    "evaluation_runs": 1,
+    "completed_once": true,
+    "random": {
+      "salt": 39484,
+      "salt_hex": "0x9a3c",
+      "train_rows": 635,
+      "train_broad_positive": 349,
+      "test_rows": 123,
+      "test_broad_positive": 67,
+      "candidate": {"auc": 0.7385394456, "brier": 0.2093003371, "precision_at_40": 0.75, "positives": 67, "test_rows": 123},
+      "round1_reference": {"auc": 0.7489339019, "brier": 0.2037391836, "precision_at_40": 0.8, "positives": 67, "test_rows": 123},
+      "constant": {"train_base_rate": 0.5496062992125984, "auc": 0.5, "brier": 0.2480244492, "precision_at_40": 0.5, "expected_random_tie_precision": 0.5447154471544715}
+    },
+    "temporal": {
+      "design": "expanding: T1->T2, T1+T2->T3",
+      "boundaries": ["2024-05-15", "2025-08-07"],
+      "dated_rows": 645,
+      "excluded_undated": 113,
+      "pooled_unique_test_rows": 430,
+      "pooled_positive_rows": 162,
+      "warmup_tested": false,
+      "folds": [
+        {"fold": "A", "train_rows": 215, "train_positive": 165, "test_rows": 215, "test_positive": 89, "max_train_date": "2024-05-14", "min_test_date": "2024-05-15", "train_test_overlap": 0, "future_train_rows": 0, "candidate": {"auc": 0.5841804887, "brier": 0.296964622, "precision_at_40": 0.45}, "round1_reference": {"auc": 0.5887283752, "brier": 0.2893656091, "precision_at_40": 0.45}},
+        {"fold": "B", "train_rows": 430, "train_positive": 254, "test_rows": 215, "test_positive": 73, "max_train_date": "2025-07-29", "min_test_date": "2025-08-07", "train_test_overlap": 0, "future_train_rows": 0, "candidate": {"auc": 0.6653482539, "brier": 0.2450948199, "precision_at_40": 0.55}, "round1_reference": {"auc": 0.6672776384, "brier": 0.2323109643, "precision_at_40": 0.575}}
+      ],
+      "candidate_pooled": {"auc": 0.6128616178, "brier": 0.271029721, "precision_at_40": 0.45, "positives": 162, "test_rows": 430},
+      "round1_reference_pooled": {"auc": 0.6129307168, "brier": 0.2608382867, "precision_at_40": 0.45, "positives": 162, "test_rows": 430},
+      "constant_pooled": {"auc": 0.5396167312, "brier": 0.3274418605, "precision_at_40": 0.35},
+      "candidate_pair_weighted_within_fold_auc": 0.6231696014925486,
+      "reference_pair_weighted_within_fold_auc": 0.6264596848539017,
+      "within_fold_pairs": 21580
+    },
+    "univariate_broad_expanding": {
+      "order": ["A", "B"],
+      "age_days": [0.5699126092, 0.555855682],
+      "ln_tvl": [0.4756554307, 0.6351533861],
+      "category_relative_tvl": [0.5271981452, 0.6849315068],
+      "category_relative_growth": [0.4118958445, 0.4376326452],
+      "chain_count": [0.4448457286, 0.5256608142],
+      "cohort_tvl_rank": [0.47396112, 0.6344781015]
+    },
+    "bootstrap_descriptive": {
+      "resamples": 1000,
+      "seed": "0x33f123",
+      "random_candidate_minus_reference_auc": {"median": -0.01005291005290998, "ci95": [-0.025688559322033844, 0.0029100529100529737]},
+      "candidate_within_auc": {"median": 0.6225955661798834, "ci95": [0.5696122633002705, 0.6774149659863946]},
+      "reference_within_auc": {"median": 0.6266423967389338, "ci95": [0.5732909526441865, 0.6798258345428156]},
+      "within_candidate_minus_reference_auc": {"median": -0.003248426841615637, "ci95": [-0.008734249713631126, 0.002271673620769521]},
+      "caveat": "Row bootstrap does not remove token-family dependence; intervals do not override gates."
+    }
+  },
+  "fresh_valuation_unchanged_production_procedure": {
+    "same_for_candidate_and_reference": true,
+    "random": {
+      "median_factor_error": 4.691492064844967,
+      "train_geometric_mean": 4.819687689932249,
+      "five_salt_average": 4.68793287450459,
+      "five_salt_medians": [4.623736323507983, 5.450176971674919, 3.633215956008227, 4.942090406324878, 4.79044471500694],
+      "beats_both": false,
+      "train_comparators": 104,
+      "test_comparators": 24,
+      "k": 1,
+      "method": "leave-one-out",
+      "inner_test_rows": 104,
+      "inner_median_factor_error": 3.288223,
+      "inner_scores_grid_order": [3.566129, 3.646585, 3.578748, 3.752662, 3.863899, 3.844674, 3.522321, 3.288223]
+    },
+    "folds": [
+      {"fold": "A", "median_factor_error": 3.516694816137375, "train_geometric_mean": 3.4467908872877895, "five_salt_average": 3.36311561232876, "beats_both": false, "train_comparators": 51, "test_comparators": 25, "k": 0.1, "method": "expanding-listing-date", "inner_test_rows": 41, "inner_median_factor_error": 3.173332, "inner_scores_grid_order": [3.324093, 3.173332, 3.377523, 3.269563, 3.2151, 3.586114, 3.611011, 3.90168]},
+      {"fold": "B", "median_factor_error": 4.588190748079836, "train_geometric_mean": 4.598575368609236, "five_salt_average": 4.871536434723646, "beats_both": true, "train_comparators": 76, "test_comparators": 19, "k": 0.65, "method": "expanding-listing-date", "inner_test_rows": 61, "inner_median_factor_error": 2.477059, "inner_scores_grid_order": [3.454498, 3.15429, 2.918541, 2.717701, 2.724355, 2.477059, 2.735243, 2.620912]}
+    ],
+    "pooled": {"median_factor_error": 3.688990742093419, "train_geometric_mean": 3.897648582336676, "five_salt_average": 3.7507099602306204, "five_salt_medians": [3.785467672027207, 4.013229378613071, 3.4467619143722192, 4.134431769000692, 3.3736590671399163], "beats_both": true, "test_comparators": 44, "train_comparator_fit_uses": 127, "train_count_note": "51+76 is per-fit reuse, not 127 unique train comparators"},
+    "k_stability": {"grid": [0, 0.1, 0.25, 0.4, 0.5, 0.65, 0.8, 1], "full_random_A_B": [0.1, 1, 0.1, 0.65], "grid_steps_spanned": 6, "passed": false},
+    "alternate_train_only_designs": [{"split": "random", "production_loo_k": 1, "alternate_expanding_k": 0.8}, {"split": "A", "production_expanding_k": 0.1, "alternate_loo_k": 1}, {"split": "B", "production_expanding_k": 0.65, "alternate_loo_k": 1}],
+    "fixed_k_outer_sensitivity_reporting_only": [
+      {"k": 0, "random": 4.819687689932249, "pooled": 3.897648582336676},
+      {"k": 0.1, "random": 4.861174039679858, "pooled": 3.688990742093419},
+      {"k": 0.25, "random": 4.886188022826474, "pooled": 3.190488800524478},
+      {"k": 0.4, "random": 4.802819899660088, "pooled": 2.753093038522432},
+      {"k": 0.5, "random": 4.5529565698536025, "pooled": 2.8859346432424626},
+      {"k": 0.65, "random": 4.447669838092344, "pooled": 3.080260967981602},
+      {"k": 0.8, "random": 4.378264459731886, "pooled": 2.9893817101626237},
+      {"k": 1, "random": 4.691492064844967, "pooled": 3.2662793492195714}
+    ],
+    "fixed_k_sensitivity_used_for_selection": false
+  },
+  "gecko_only_reporting_sensitivity_fresh": {
+    "main_label_changed": false,
+    "random": {"positives": 33, "test_rows": 123, "candidate": {"auc": 0.7303030303, "brier": 0.1738675821, "precision_at_40": 0.475}, "reference": {"auc": 0.7303030303, "brier": 0.1747677737, "precision_at_40": 0.45}},
+    "folds": [
+      {"fold": "A", "positives": 28, "test_rows": 215, "candidate": {"auc": 0.666921314, "brier": 0.1085255937, "precision_at_40": 0.175}, "reference": {"auc": 0.6518334607, "brier": 0.1094031474, "precision_at_40": 0.175}},
+      {"fold": "B", "positives": 23, "test_rows": 215, "candidate": {"auc": 0.7327898551, "brier": 0.0965217418, "precision_at_40": 0.2}, "reference": {"auc": 0.777173913, "brier": 0.0942075962, "precision_at_40": 0.275}}
+    ],
+    "pooled": {"positives": 51, "test_rows": 430, "candidate": {"auc": 0.6781519996, "brier": 0.1025236677, "precision_at_40": 0.15}, "reference": {"auc": 0.6804283719, "brier": 0.1018053718, "precision_at_40": 0.175}, "candidate_within_auc": 0.6970576046648985, "reference_within_auc": 0.7091794446781186},
+    "conclusion": "Sensitivity changes the apparent temporal separability; it still does not establish within-cohort improvement over reference. Valuation and k failures are unchanged."
+  },
+  "family_symbol_reporting_sensitivity_fresh": {
+    "predictor_used": false,
+    "random": {"positive_test_rows": 67, "shared_symbol_with_train": 17, "shared_gecko_with_train": 0, "positive_test_symbols": 66, "candidate_weighted_auc": 0.7406655844155844, "reference_weighted_auc": 0.7512175324675324},
+    "folds": [{"fold": "A", "positive_test_rows": 89, "shared_symbol_with_train": 26, "shared_gecko_with_train": 0, "positive_test_symbols": 83, "candidate_weighted_auc": 0.5792216484987569, "reference_weighted_auc": 0.5835245744884299}, {"fold": "B", "positive_test_rows": 73, "shared_symbol_with_train": 33, "shared_gecko_with_train": 0, "positive_test_symbols": 64, "candidate_weighted_auc": 0.6602479460093812, "reference_weighted_auc": 0.6622469190140764}],
+    "candidate_pair_weighted_within_auc": 0.6168951874211223,
+    "reference_pair_weighted_within_auc": 0.6201268801800842,
+    "method": "Each positive symbol receives total weight one within each test fold; negative rows weight one",
+    "limit": "Shared symbols are a family proxy with homonyms; weighting does not create a lineage-disjoint holdout."
+  },
+  "gates": {
+    "bar1_random_auc_at_least_070": true,
+    "bar2_each_expanding_auc_at_least_050": true,
+    "bar3_k_stable": false,
+    "bar4_valuation_beats_both_baselines_on_both_designs": false,
+    "bar4_brier_better_than_train_constant_on_both_designs": true,
+    "bar4_p40_better_than_reference": false,
+    "bar5_within_vs_historical_old_label": {"improved_numerically": true, "historical": 0.5101650975576477, "fresh": 0.6231696014925486, "causal_model_improvement_claim": false, "reason": "Different label and folds; same-split broad reference is higher at .6264596848539017"},
+    "strict_pass": false,
+    "fallback": {"random_auc_at_least_reference": false, "every_expanding_fold_at_least_chance": true, "valuation_beats_both_designs": false, "within_better_than_same_split_reference": false, "within_better_than_historical_old_label": true},
+    "fallback_pass": false,
+    "adoption_eligible": false
+  },
+  "verification": {
+    "old_hash97_invariance_probe": {"mutated_test_rows": 165, "train_rows": 593, "test_labels_and_predictors_mutated": true, "train_features_identical": true, "coefficients_and_preprocessing_identical": true},
+    "fresh_saved_prediction_audit": {"new_fits": 0, "independent_pair_auc_brier_p40_match": true, "saved_coefficients_reconstruct_test_probabilities": true, "valuation_factor_and_salt_pooling_match": true, "frozen_sources_unchanged": true},
+    "production_sources_equal_git_225e886": true,
+    "build_command_each_run": "node main.ts --input ../token-radar-01-kit-97/input/snapshot.json --output ../.out-test",
+    "verifier_run1": "node scripts/verify-build.mjs --output ../.out-test --record ../.out-test/r3-production-build-run1.json",
+    "verifier_run2": "node scripts/verify-build.mjs --output ../.out-test --record ../.out-test/r3-production-build-run2.json --compare ../.out-test/r3-production-build-run1.json",
+    "production_build_runs": 2,
+    "byte_identical_files": 9,
+    "existing_out_equals_both_staging_builds": true,
+    "board_rows": 178,
+    "token_rows": 0,
+    "watchlist_covered": 40,
+    "self_checks_passed": 12,
+    "browser_default_fit_matches": 178,
+    "dashboard_source_bytes": 46700,
+    "dossier_text_bytes": 46966,
+    "screenshot_rerendered": false,
+    "instabox_accessed": false
+  },
+  "artifact_hashes_outside_repo": {
+    "../.out-test/FROZEN-SPEC-R3.md": "71d5a7b60c67971451fce12b4cc976091a4b7ab70d499c0ac84ee737d633ac41",
+    "../.out-test/r3-freeze-manifest.json": "bb3dd22961978209cb47890c53a3761d29ba22d5284f21b2482c2c2cd00324de",
+    "../.out-test/r3-core.mjs": "dee6c743b02e7dc6913ce2005696d7da5e0e39b83d75d4e2b07b2f8056dc444f",
+    "../.out-test/r3-diagnose.mjs": "a9190497780f859c90a4255070c251dd88d9ce76bf8b1d18c1ab67bad9e1dbd7",
+    "../.out-test/r3-diagnostics.json": "0bacaba6cebc191b5bc6d35a45e5acc9e5d1b72912e0efcfccb528da4888c030",
+    "../.out-test/r3-explore.mjs": "97b03ea9c24f691d47db349014b7207cc7e63dc20ca6f8c3c0214c7a9b75387a",
+    "../.out-test/r3-exploration.json": "a6e12753d2434f53f9f435d23540726fe81a79e6e3fe74bfe8a1258cd35511b9",
+    "../.out-test/r3-fresh-once.mjs": "d6336d27cb049af2f344951b9bf39a15703fbed9d28ef490b6649d0fcb4774be",
+    "../.out-test/r3-fresh-started.json": "390c75ed436c1451e8f2c27209bc0d232623acdea78fc3240afcf4fbe1e13554",
+    "../.out-test/r3-fresh-results.json": "b488dbbfbfe40840aadba34ca066b2f65bf1ff3721bbe8d8afbb3853fc2c8d07",
+    "../.out-test/r3-fresh-predictions.json": "afc20410533eb98311104ec57d3ff8567b6f590199c266db7887de4227575bd8",
+    "../.out-test/r3-audit-saved.mjs": "6bd82a15fe5d3dc16409a08fe58a670778af214707fbf60433bf538b371f8316",
+    "../.out-test/r3-audit.json": "757399a94f36a4bc0292e4bd84f0d381a220817c867d4c8aff7975a9560aa2a4",
+    "../.out-test/r3-production-build-run1.json": "4209386b969fe89afa17269022fa2a2cabf1a8211cba2de8e73a4a36e174e9b0",
+    "../.out-test/r3-production-build-run2.json": "4209386b969fe89afa17269022fa2a2cabf1a8211cba2de8e73a4a36e174e9b0"
+  },
+  "production_hashes_unchanged": {
+    "lib/model.ts": "48805c5ef90645f6e77adc790ddbb162b89038d7dfc714e748919c151d56d6bd",
+    "main.ts": "1d759f10095c3ad5a82c5b388e91b3a50f8ff1a4ceef20f89b58f0ba077f0246",
+    "scripts/verify-build.mjs": "2c496ca92d19861910a2011ac29218919663f6e9e598db250880e37b8f1813c8",
+    "AGENTS.md": "712c1c29d2a1fcee5578f1f7390c5e3a0a82aee4a4fe1bc16eb6e6531ea02fa4",
+    "dashboard/app.js": "6f0613291e5d1b06a1ce17d9a91151e01b9dd0ab59321fad97121b64f6b82422",
+    "dashboard/app.css": "92c26fdc454badf50bf995d296dedab5fed7162924d6c109fa0aac7830abaab3",
+    "dashboard/index.html": "8b496e3b64d334aaf7763df241a7391d22bd6f4726b53a0289d5337f012c0a13",
+    "out/board.json": "798c9c5beeced651a87b11a3977af36486b0754421188747d98e2245ca204cbb",
+    "out/data.js": "a1aaa1340f1674236c7867a4d009da2acb4ca981411afed0e8904ca070801a51",
+    "out/dossier.json": "372d729a5148121295266e309e1884d8db44e117600b2ee1a5c1e481755a3136",
+    "screenshots/1-board.png": "d7f742170f841a746f41bc7405c36f03cd4f81b3ceabd331dc65865bbd00c372",
+    "screenshots/2-detail.png": "c18ed983ae28b0b791e33d92d0035fe9624fbd1d0d6bb98a42465054644f9273",
+    "screenshots/3-filtered.png": "8194d005b737a1f8c621876a0e86465409357aa7bc35199740713a9b12f2da35"
+  },
+  "limitations": [
+    "Observed model performance is not a theoretical ceiling.",
+    "R3 random partition is newly prescribed, but all protocols have appeared in earlier exploratory splits; temporal memberships were exposed in R2 under the old label.",
+    "Snapshot features are as-of values, not historical features at listing; expanding dates test cohort transfer, not historical launch prediction.",
+    "Broad target measures recorded token association; symbols may be homonymous and parent lineage is unavailable.",
+    "Within-fold improvement over historical .5102 changes label and fold population; candidate does not improve over the same-split broad reference.",
+    "Only 24 random and 44 pooled valuation test comparators; k selection remains sensitive.",
+    "Fixed-k sensitivity outcomes were not used to choose k or re-freeze."
+  ],
+  "prohibited_actions": {"submit": false, "challenge_attest": false, "bundle": false, "kit_check": false, "kit_init": false, "push": false, "github_remote_changed": false, "opencode_config_changed": false},
+  "commit_scope": ["MODEL-FIX-REPORT-3.md", "MODEL-FIX-EVIDENCE-3.json"]
+}
