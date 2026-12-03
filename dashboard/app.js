@@ -234,6 +234,8 @@
 
   function render() {
     root.innerHTML = shellMarkup();
+    var shell = root.querySelector('.app-shell');
+    shell.insertBefore(document.getElementById('board'), document.getElementById('integrity'));
     bind();
     renderRows();
     if (state.selected) openDetail(state.selected);

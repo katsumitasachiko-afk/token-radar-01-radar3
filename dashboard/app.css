@@ -106,6 +106,8 @@ tbody tr:last-child td { border-bottom: 0; }
 .field input, .field select { width: 100%; min-height: 36px; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; background: white; font-size: 11px; }
 .row-count { padding: 9px 0; color: var(--muted); font: 10px var(--mono); text-align: right; white-space: nowrap; }
 .board-panel { padding: 0; overflow: hidden; }
+.board-panel .scroll-table { max-height: 510px; overflow: auto; }
+.board-table thead { position: sticky; top: 0; z-index: 1; }
 .board-table th { padding: 11px 12px; background: #f4f4ed; }
 .board-table td { padding: 10px 12px; font-size: 11px; }
 .board-table tbody tr { cursor: pointer; transition: background .12s ease; }
