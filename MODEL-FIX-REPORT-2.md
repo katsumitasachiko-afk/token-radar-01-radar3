@@ -311,3 +311,147 @@ bundle, check, init) tidak dijalankan dan remote tidak diubah.
 Kesimpulan yang dapat dipertanggungjawabkan dari ronde ini adalah **plafon
 separabilitas pada label snapshot dan shift cohort**, bukan bukti teoretis bahwa
 model lain tidak mungkin lebih tinggi. Produksi tetap pada commit 225e886.
+
+## 7. Koreksi — desain tertile
+
+Koreksi terbatas atas catatan `06f5c1a`: evaluasi temporal expanding dijalankan
+**satu kali**, dengan candidate frozen, reference ronde 1, dan k global 0,5 yang
+sama. Bagian 1–6 di atas tetap menjadi catatan hasil yang dahulu dilaporkan;
+bagian 7 ini menjadi rujukan untuk hasil expanding dan penilaian ulang bar 2.
+
+### 7.1 Bukti kode, angka, dan provenance frozen spec
+
+Pada `.out-test/r2-fresh-evaluate.mjs` baris 125–134, setiap tertile menjadi
+test; train dibentuk oleh komplemen test. Kutipan persis baris 130–133:
+
+```js
+const testSet = new Set(partition.testRows.map(row => row.index));
+const train = dated.filter(row => !testSet.has(row.index)).map(row => row.index);
+const test = partition.testRows.map(row => row.index);
+return { fold: k + 1, start: partition.start ?? dated[0].date, end: partition.end, train, test };
+```
+
+Audit membership dari fungsi asli, tanpa mengulang fit lama, mengonfirmasi:
+
+| Fold lama | Test | Train | train_rows | test_rows | Train bertanggal sesudah cohort test |
+|---|---|---|---:|---:|---:|
+| 1 | T1 | T2 + T3 | 430 | 215 | 430 |
+| 2 | T2 | T1 + T3 | 430 | 215 | 215 |
+| 3 | T3 | T1 + T2 | 430 | 215 | 0 |
+
+`train_rows=430` di ketiga fold juga tercatat pada hasil lama dan
+`fresh_evaluation_once.temporal.folds` di evidence. Dengan demikian desain aktual
+adalah cohort-blocked leave-one-tertile-out; fold 1 dan 2 mengandung future leakage
+bila ditafsirkan sebagai expanding walk-forward. Metadata hasil lama
+`temporal.design` (script asli baris 265; JSON lama baris 149) menyebut
+`three expanding listing-date tertiles`, sehingga label tersebut keliru.
+Bagian 3 laporan lama sudah mendeskripsikan train dua tertile lainnya dengan
+akurat, tetapi bar 2 bagian 4 menilai tiga AUC cohort-blocked. Kelulusan itu
+belum merupakan bukti kelulusan setiap fold walk-forward.
+
+**Batas bukti frozen spec:** salinan `.out-test/FROZEN-SPEC-R2.md` yang tersedia
+memiliki SHA-256 `03ec408dbc4ca7f025d4e798e77722146588a10b643f71a32c39b0633cd45c79`,
+identik dengan hash yang dicatat pada laporan, evidence, dan hasil lama. Baris 31
+salinan itu berbunyi: “Each contiguous tertile is the test fold once; train on the
+other two tertiles”, dan secara eksplisit menyebut cohort-blocked cross-validation.
+Kutipan “train on all earlier dated rows and test on that tertile” pada konteks
+instruksi koreksi tidak ditemukan di salinan tersebut. Jadi penyimpangan kode
+terhadap kalimat frozen spec itu **tidak terbukti dari artefak yang tersedia**.
+Penyimpangan terhadap desain expanding yang diminta, salah label metadata, dan
+cakupan kelulusan bar 2 terbukti; koreksi ini mengikuti instruksi expanding tanpa
+mengubah frozen spec maupun artefak evaluasi lama.
+
+### 7.2 Satu evaluasi expanding yang terkoreksi
+
+Input `.out-test/r2-snapshot.json` merupakan salinan byte-identik snapshot lama:
+SHA-256 `42a71213519479f3a180cc5010cbbf6bd18a2447fa0ad29e4c5122b6c9184393`,
+758 protokol, `as_of=2026-11-14`. Batas tertile tetap 2024-05-15 dan 2025-08-07,
+dengan 645 baris bertanggal dan 113 baris tanpa tanggal dikecualikan.
+
+| Fold koreksi | Train | Test | Train / test | Maksimum tanggal train | Minimum tanggal test |
+|---|---|---|---:|---|---|
+| A | T1: tanggal < 2024-05-15 | T2: 2024-05-15 ≤ tanggal < 2025-08-07 | 215 / 215 | 2024-05-14 | 2024-05-15 |
+| B | T1 + T2: tanggal < 2025-08-07 | T3: tanggal ≥ 2025-08-07 | 430 / 215 | 2025-07-29 | 2025-08-07 |
+
+T1 memiliki nol baris earlier untuk train, sehingga hanya dipakai sebagai cohort
+train awal. Pooled memuat **430 baris test unik, 48 positif odds, dan 44 comparator
+valuasi**; setiap baris test diprediksi sekali. Pada kedua fold, overlap train/test
+dan jumlah train masa depan sama-sama nol. Baris bertanggal sama tetap bersama.
+
+Script baru mengeksekusi potongan fungsi fitur/fit/valuasi asli secara verbatim,
+dengan model dan snapshot diinjeksikan. Candidate L2=0,3, reference L2=0,1,
+Newton/IRLS, preprocessing train-only, kurva valuasi, k=0,5, cap, baseline geometric
+mean, dan lima salt `0x45a1 / 0x1234 / 0x9999 / 0x0001 / 0xabcd` tetap sama.
+Perubahan eligibility train ialah `listed_at < partition.start` pada test T2/T3.
+Tidak ada tuning, pemilihan candidate, atau evaluasi ulang random.
+
+### 7.3 Odds: hasil terkoreksi dibanding cohort-blocked lama
+
+| Desain / test | Positif / test | Candidate AUC | Candidate Brier | Candidate P@40 | Reference R1 AUC | Reference R1 Brier | Reference R1 P@40 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Cohort-blocked lama / T1 | 58 / 215 | 0,59718867 | 0,21541412 | 0,350 | 0,62815726 | 0,18908052 | 0,450 |
+| Cohort-blocked lama / T2 | 26 / 215 | 0,60561661 | 0,11117612 | 0,175 | 0,63308913 | 0,10789922 | 0,200 |
+| **Expanding A / T2** | **26 / 215** | **0,63553114** | **0,11487869** | **0,175** | **0,63797314** | **0,10449297** | **0,175** |
+| Cohort-blocked lama / T3 | 22 / 215 | 0,75600565 | 0,08772840 | 0,200 | 0,76165803 | 0,09069394 | 0,225 |
+| **Expanding B / T3** | **22 / 215** | **0,75600565** | **0,08772840** | **0,200** | **0,76165803** | **0,09069394** | **0,225** |
+| Cohort-blocked lama / pooled T1–T3 | 106 / 645 | 0,58037246 | 0,13810621 | 0,175 | 0,68300837 | 0,12922456 | 0,450 |
+| **Expanding / pooled T2–T3** | **48 / 430** | **0,63176265** | **0,10130355** | **0,175** | **0,65505017** | **0,09759346** | **0,175** |
+
+Fold B memiliki membership dan urutan train/test identik dengan fold 3 lama;
+kesamaan persis kedua metrik odds serta seluruh hasil valuasinya diverifikasi
+dalam run koreksi. Pooled lama dan baru memiliki populasi test berbeda (645
+versus 430); selisih pooled tidak boleh dibaca sebagai peningkatan model pada
+populasi test yang sama.
+
+### 7.4 Valuasi candidate k=0,5
+
+| Desain / test | Comparator test | Median factor error | Train geometric mean | Five-salt average | Beats kedua |
+|---|---:|---:|---:|---:|---|
+| Cohort-blocked lama / T1 | 51 | ×3,650042 | ×3,271439 | ×3,518205 | false |
+| Cohort-blocked lama / T2 | 25 | ×2,930257 | ×2,928841 | ×3,389933 | false |
+| **Expanding A / T2** | **25** | **×2,420610** | **×3,446791** | **×3,363116** | **true** |
+| Cohort-blocked lama / T3 | 19 | ×4,364852 | ×4,598575 | ×4,871536 | true |
+| **Expanding B / T3** | **19** | **×4,364852** | **×4,598575** | **×4,871536** | **true** |
+| Cohort-blocked lama / pooled T1–T3 | 95 | ×3,455222 | ×3,417613 | ×3,527746 | false |
+| **Expanding / pooled T2–T3** | **44** | **×2,885935** | **×3,897649** | **×3,750710** | **true** |
+
+Pooled memakai median seluruh factor error test, masing-masing sekali; untuk
+noise, factor error dipool dahulu per salt, lalu lima median salt dirata-ratakan
+secara aritmetis. Ini bukan rata-rata median fold. Train comparator A/B masing-masing
+51/76; `comparator_rows=127` pada pooled adalah jumlah count per fit yang dapat
+menghitung ulang comparator train yang sama, bukan 127 comparator train unik.
+
+### 7.5 Penilaian ulang bar 2 dan verdict
+
+**Bar 2, “setiap fold walk-forward AUC ≥ 0,5”: LULUS**, berdasarkan dua fold
+expanding yang sah: A **0,63553114** dan B **0,75600565**. T1 tidak mempunyai
+fold test walk-forward karena tidak ada train earlier. Reference ronde 1 juga
+di atas 0,5 pada A/B (0,63797314 / 0,76165803). Dasar penilaian bar 2 ini
+menggantikan dasar cohort-blocked pada bagian 4.
+
+**Verdict keseluruhan tetap BELUM; tidak ada adopsi.** Valuasi temporal pooled
+terkoreksi kini beats kedua baseline, tetapi gate random tetap gagal: candidate
+AUC 0,61797481 < 0,70 dan valuasi random ×3,315529 mengalahkan geometric mean
+×3,317159 tetapi kalah dari five-salt average ×2,955973 (`beats_both=false`).
+Kelulusan temporal tidak memenuhi gate random tersebut. Fitur tetap nilai
+as-of snapshot, sehingga expanding cohort split ini tetap bukan backtest fitur
+historis.
+
+### 7.6 Jejak reproduksi dan verifikasi
+
+Perintah run tunggal, dari makefun: `node .out-test/r2-fresh-corrected.mjs`.
+Script menolak menjalankan ulang evaluasi yang sudah dimulai. Hasil mencatat
+`evaluation_runs=1`, `completed_once=true`, audit tanggal, dan hash membership.
+Ringkasan script serta angka lengkap dicatat pada key baru `corrected_temporal`
+di evidence; blok `fresh_evaluation_once` lama dipertahankan.
+
+| Artefak koreksi / input sejarah | SHA-256 |
+|---|---|
+| `.out-test/r2-fresh-corrected.mjs` | `48f8d06273b55f084a50aa6c52b52d8ea1f5788006db7079dd9f2fa0d013184f` |
+| `.out-test/r2-fresh-corrected-results.json` | `484a9284781ca366f77ca610395b5a2f0df7f1386cf98f1dc935eb71491a9866` |
+| `.out-test/r2-fresh-evaluate.mjs` | `9f9b3049fc463d646a21d0d78c133c20c097b2ec90b777d3c7d68e912231f363` |
+| `.out-test/r2-fresh-results.json` | `6a397f4ab2f75cef3888e10f13b465745f5566cf0d59303044be04e54f90fd33` |
+
+Script, hasil, dan salinan snapshot berada di `.out-test/`, di luar repo; commit
+koreksi hanya mencakup laporan dan evidence. Hash model, frozen spec, script asli,
+dan hasil lama diverifikasi sama sebelum dan sesudah evaluasi.
