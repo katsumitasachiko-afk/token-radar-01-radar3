@@ -125,6 +125,7 @@ export interface RadarData {
   model_summary: {
     valuation: {
       comparator_count: number;
+      fitted_cap_usd: number;
       global: RegressionFit;
       categories: RegressionFit[];
       equation: string;
@@ -153,6 +154,9 @@ export interface RadarData {
     noise_control: {
       random: OddsMetric;
       walk_forward: OddsMetric;
+      valuation_random: ValueMetric;
+      valuation_walk_forward: ValueMetric;
+      valuation_beats_noise: boolean;
       expected_failure: string;
       failed_as_expected: boolean;
     };
@@ -266,6 +270,7 @@ interface ValueModel {
   global: RegressionFit;
   categories: RegressionFit[];
   byCategory: Map<string, RegressionFit>;
+  fittedCap: number;
 }
 
 function fitValueModel(protocols: SnapshotProtocol[]): ValueModel {
@@ -282,20 +287,26 @@ function fitValueModel(protocols: SnapshotProtocol[]): ValueModel {
     const records = groups.get(category)!;
     const points = records.map((p) => ({ x: Math.log10(p.tvl_usd), y: Math.log10(p.mcap_usd!) }));
     const raw = fitLine(points, category);
-    const shrinkage = records.length / (records.length + 18);
-    const slope = global.slope + (raw.slope - global.slope) * shrinkage;
     const meanX = points.reduce((sum, point) => sum + point.x, 0) / points.length;
     const meanY = points.reduce((sum, point) => sum + point.y, 0) / points.length;
-    return { category, n: records.length, slope, intercept: meanY - slope * meanX, raw_slope: raw.slope, shrinkage };
+    const countWeight = records.length / (records.length + 18);
+    const xx = points.reduce((sum, point) => sum + (point.x - meanX) ** 2, 0);
+    // Near-identical TVLs carry almost no information about a category slope.
+    const shrinkage = countWeight * xx / (xx + 1);
+    const slope = global.slope + (raw.slope - global.slope) * shrinkage;
+    const center = global.intercept + global.slope * meanX;
+    const intercept = center + countWeight * (meanY - center) - slope * meanX;
+    return { category, n: records.length, slope, intercept, raw_slope: raw.slope, shrinkage };
   });
   const byCategory = new Map(categories.map((fit) => [fit.category, fit]));
-  return { global, categories, byCategory };
+  const fittedCap = Math.max(1, ...comparators.map((p) => p.mcap_usd!));
+  return { global, categories, byCategory, fittedCap };
 }
 
 function predictFit(model: ValueModel, category: string | null, tvl: number): { value: number; fit: RegressionFit } {
   const fit = model.byCategory.get(CATEGORY_NAME(category)) ?? model.global;
   const value = 10 ** (fit.intercept + fit.slope * Math.log10(Math.max(1, tvl)));
-  return { value: Math.min(100_000_000_000_000, Math.max(1, value)), fit };
+  return { value: Math.min(model.fittedCap, Math.max(1, value)), fit };
 }
 
 interface RawFeatureSet {
@@ -305,12 +316,13 @@ interface RawFeatureSet {
   growthMedians: Array<{ category: string; median_pct: number }>;
 }
 
-function featureSet(protocols: SnapshotProtocol[], asOf: string): RawFeatureSet {
-  const categoryNames = [...new Set(protocols.map((p) => CATEGORY_NAME(p.category)))].sort(cmp);
+function featureSet(protocols: SnapshotProtocol[], asOf: string, train?: number[]): RawFeatureSet {
+  const reference = train ? train.map((index) => protocols[index]!) : protocols;
+  const categoryNames = [...new Set(reference.map((p) => CATEGORY_NAME(p.category)))].sort(cmp);
   const growthGroups = new Map<string, number[]>();
   const ages: number[] = [];
   const ageGroups = new Map<string, number[]>();
-  for (const p of protocols) {
+  for (const p of reference) {
     const category = CATEGORY_NAME(p.category);
     if (p.change_7d !== null && Number.isFinite(p.change_7d)) {
       const list = growthGroups.get(category) ?? [];
@@ -327,16 +339,15 @@ function featureSet(protocols: SnapshotProtocol[], asOf: string): RawFeatureSet 
   }
   const globalGrowth = median([...growthGroups.values()].flat());
   const globalAge = median(ages);
-  const growthMedians = categoryNames.map((category) => ({ category, median_pct: median(growthGroups.get(category) ?? []) || globalGrowth }));
+  const growthMedians = categoryNames.map((category) => ({ category, median_pct: growthGroups.get(category)?.length ? median(growthGroups.get(category)!) : globalGrowth }));
   const growthMap = new Map(growthMedians.map((item) => [item.category, item.median_pct]));
-  const categoryIndex = new Map(categoryNames.map((category, index) => [category, index]));
   const rows = protocols.map((p) => {
     const category = CATEGORY_NAME(p.category);
     const baseGrowth = growthMap.get(category) ?? globalGrowth;
     const change = p.change_7d !== null && Number.isFinite(p.change_7d) ? p.change_7d : baseGrowth;
     const observedAge = ageDays(asOf, p.listed_at);
-    const categoryAge = median(ageGroups.get(category) ?? []);
-    const age = observedAge ?? (categoryAge || globalAge);
+    const categoryAges = ageGroups.get(category);
+    const age = observedAge ?? (categoryAges?.length ? median(categoryAges) : globalAge);
     const features = [Math.log(Math.max(1, p.tvl_usd)), change - baseGrowth, Math.log(Math.max(0, age) + 1), p.chains.length];
     for (const name of categoryNames) features.push(name === category ? 1 : 0);
     return features;
@@ -428,7 +439,11 @@ function dateSplit(protocols: SnapshotProtocol[]): { train: number[]; test: numb
     .filter((row) => row.listedAt !== null && validDate(row.listedAt))
     .sort((a, b) => cmp(a.listedAt!, b.listedAt!) || cmp(a.slug, b.slug));
   const cut = Math.max(1, Math.floor(dated.length * 0.8));
-  return { train: dated.slice(0, cut).map((row) => row.index), test: dated.slice(cut).map((row) => row.index) };
+  const boundary = dated[cut]!.listedAt!;
+  return {
+    train: dated.filter((row) => row.listedAt! < boundary).map((row) => row.index),
+    test: dated.filter((row) => row.listedAt! >= boundary).map((row) => row.index),
+  };
 }
 
 function randomSplit(protocols: SnapshotProtocol[]): { train: number[]; test: number[] } {
@@ -456,11 +471,23 @@ function valuationError(train: SnapshotProtocol[], test: SnapshotProtocol[]): Va
   return { median_factor_error: round(median(factors), 3), test_rows: tested.length, comparator_rows: fit.global.n };
 }
 
+function valuationNoiseError(train: SnapshotProtocol[], test: SnapshotProtocol[]): ValueMetric {
+  const comparators = train.filter((p) => p.mcap_usd !== null && p.mcap_usd > 0);
+  const tested = test.filter((p) => p.mcap_usd !== null && p.mcap_usd > 0);
+  const fit = fitLine(comparators.map((p) => ({ x: hashUnit(p.slug, 0x45a1), y: Math.log10(p.mcap_usd!) })), 'Noise');
+  const cap = Math.max(1, ...comparators.map((p) => p.mcap_usd!));
+  const factors = tested.map((p) => {
+    const predicted = Math.max(1, Math.min(cap, 10 ** (fit.intercept + fit.slope * hashUnit(p.slug, 0x45a1))));
+    return Math.max(predicted / p.mcap_usd!, p.mcap_usd! / predicted);
+  });
+  return { median_factor_error: round(median(factors), 3), test_rows: tested.length, comparator_rows: comparators.length };
+}
+
 function selectByIndices(protocols: SnapshotProtocol[], indices: number[]): SnapshotProtocol[] {
   return indices.map((index) => protocols[index]!);
 }
 
-function validationSuite(snapshot: Snapshot, features: RawFeatureSet): RadarData['validation'] {
+function validationSuite(snapshot: Snapshot): RadarData['validation'] {
   const protocols = snapshot.protocols;
   const labels = protocols.map((p) => (p.mcap_usd === null ? 0 : 1));
   const random = randomSplit(protocols);
@@ -473,19 +500,26 @@ function validationSuite(snapshot: Snapshot, features: RawFeatureSet): RadarData
   const randomTest = selectByIndices(protocols, random.test);
   const walkTrain = selectByIndices(protocols, walk.train);
   const walkTest = selectByIndices(protocols, walk.test);
+  const randomValue = valuationError(randomTrain, randomTest);
+  const walkValue = valuationError(walkTrain, walkTest);
+  const randomValueNoise = valuationNoiseError(randomTrain, randomTest);
+  const walkValueNoise = valuationNoiseError(walkTrain, walkTest);
   return {
     random: {
-      odds: evaluateLogistic(features.rows, labels, protocols, random),
-      valuation: valuationError(randomTrain, randomTest),
+      odds: evaluateLogistic(featureSet(protocols, snapshot.as_of, random.train).rows, labels, protocols, random),
+      valuation: randomValue,
     },
     walk_forward: {
-      odds: evaluateLogistic(features.rows, labels, protocols, walk),
-      valuation: valuationError(walkTrain, walkTest),
+      odds: evaluateLogistic(featureSet(protocols, snapshot.as_of, walk.train).rows, labels, protocols, walk),
+      valuation: walkValue,
     },
     noise_control: {
       random: noiseRandom,
       walk_forward: noiseWalk,
-      expected_failure: 'AUC below 0.65 on both held-out splits for slug-hash noise features.',
+      valuation_random: randomValueNoise,
+      valuation_walk_forward: walkValueNoise,
+      valuation_beats_noise: randomValue.median_factor_error < randomValueNoise.median_factor_error && walkValue.median_factor_error < walkValueNoise.median_factor_error,
+      expected_failure: 'Odds noise AUC below 0.65 on both splits. Valuation noise is a separate benchmark; model superiority is reported, never assumed.',
       failed_as_expected: noiseFailed,
     },
   };
@@ -653,7 +687,7 @@ export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: Rada
   const features = featureSet(snapshot.protocols, snapshot.as_of);
   const labels = snapshot.protocols.map((p) => (p.mcap_usd === null ? 0 : 1));
   const fullFit = fitLogistic(features.rows, labels, snapshot.protocols.map((_, index) => index));
-  const validation = validationSuite(snapshot, features);
+  const validation = validationSuite(snapshot);
   const ageMedians = ageMedianByCategory(snapshot.protocols, snapshot.as_of);
   const globalAge = median(snapshot.protocols.map((p) => ageDays(snapshot.as_of, p.listed_at)).filter((age): age is number => age !== null));
   const growthMap = new Map(features.growthMedians.map((item) => [item.category, item.median_pct]));
@@ -661,7 +695,7 @@ export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: Rada
     const featureIndex = snapshot.protocols.indexOf(protocol);
     const odds = logisticPrediction(fullFit, features.rows[featureIndex]!);
     const { value: fitted, fit } = predictFit(valueModel, protocol.category, protocol.tvl_usd);
-    const implied = Math.max(1, Math.min(100_000_000_000_000, Math.round(fitted * odds)));
+    const implied = Math.max(1, Math.round(fitted * odds));
     const category = CATEGORY_NAME(protocol.category);
     const categoryMedianGrowth = growthMap.get(category) ?? 0;
     const growth = protocol.change_7d === null ? 0 : protocol.change_7d - categoryMedianGrowth;
@@ -720,10 +754,11 @@ export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: Rada
   const modelSummary: RadarData['model_summary'] = {
     valuation: {
       comparator_count: valueModel.global.n,
+      fitted_cap_usd: valueModel.fittedCap,
       global: { ...valueModel.global, slope: round(valueModel.global.slope, 5), intercept: round(valueModel.global.intercept, 5) },
       categories: valueModel.categories.map((fit) => ({ ...fit, slope: round(fit.slope, 5), intercept: round(fit.intercept, 5), raw_slope: round(fit.raw_slope, 5), shrinkage: round(fit.shrinkage, 4) })),
       equation: 'log10(mcap_usd) = category_intercept + category_slope × log10(tvl_usd)',
-      fit_definition: 'OLS on positive-mcap comparators; local slopes shrink toward the global slope with weight n / (n + 18), and each local intercept is re-centered on its category mean.',
+      fit_definition: 'Positive-mcap OLS; slope weight = n/(n+18) × Sxx/(Sxx+1), where Sxx is centered log10(TVL) spread. Category centers also shrink with n/(n+18). Fitted values cannot exceed the maximum training mcap; each held-out split learns its own cap.',
     },
     odds: {
       label: 'Y = 1 when mcap_usd is recorded; Y = 0 when it is null.',

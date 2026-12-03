@@ -45,18 +45,20 @@
     var xy = 0;
     samples.forEach(function (p) { xx += Math.pow(p.log_tvl - meanX, 2); xy += (p.log_tvl - meanX) * (p.log_mcap - meanY); });
     var slope = xx > 1e-12 ? xy / xx : 1;
-    return { n: samples.length, slope: slope, intercept: meanY - slope * meanX, meanX: meanX, meanY: meanY };
+    return { n: samples.length, slope: slope, intercept: meanY - slope * meanX, meanX: meanX, meanY: meanY, sxx: xx };
   }
 
   function refit(category, shrink) {
     var all = DATA.valuation_samples;
     var global = globalLine(all);
     var subset = all.filter(function (p) { return p.category === category; });
-    if (subset.length < 2) return { n: subset.length, slope: global.slope, intercept: global.intercept, shrink: 0 };
+    if (!subset.length) return { n: 0, slope: global.slope, intercept: global.intercept, shrink: 0 };
     var local = globalLine(subset);
-    var weight = (subset.length / (subset.length + 18)) * shrink;
+    var countWeight = subset.length / (subset.length + 18);
+    var weight = countWeight * local.sxx / (local.sxx + 1) * shrink;
     var slope = global.slope + (local.slope - global.slope) * weight;
-    return { n: subset.length, slope: slope, intercept: local.meanY - slope * local.meanX, shrink: weight };
+    var center = global.intercept + global.slope * local.meanX;
+    return { n: subset.length, slope: slope, intercept: center + countWeight * (local.meanY - center) - slope * local.meanX, shrink: weight };
   }
 
   function currentRows() {
@@ -67,8 +69,9 @@
       return [row.name, row.slug, row.category, (row.chains || []).join(' ')].join(' ').toLowerCase().indexOf(q) >= 0;
     }).map(function (row) {
       var line = refit(row.model.valuation_category, state.shrink);
-      var fitted = Math.pow(10, line.intercept + line.slope * Math.log10(Math.max(1, row.tvl_usd)));
+      var fitted = Math.min(DATA.model_summary.valuation.fitted_cap_usd, Math.pow(10, line.intercept + line.slope * Math.log10(Math.max(1, row.tvl_usd))));
       var odds = sigmoid(logit(row.odds) + state.oddsShift);
+      if (state.shrink === 1 && state.oddsShift === 0) return Object.assign({}, row, { lab_fit: row.fitted_value_usd, lab_odds: row.odds, lab_implied: row.implied_value_usd, lab_slope: line.slope });
       return Object.assign({}, row, { lab_fit: Math.max(1, Math.round(fitted)), lab_odds: odds, lab_implied: Math.max(1, Math.round(fitted * odds)), lab_slope: line.slope });
     });
     return filtered.sort(function (a, b) {
@@ -135,13 +138,14 @@
       '<p class="model-foot">' + esc(data.parent_metadata_note) + '</p></section>' +
       '<section class="grid-2"><article class="panel"><div class="panel-head"><div><p class="eyebrow">02 / Valuation engine</p><h2>Log–log fit, category by category</h2><p>Positive-market-cap comparators teach the value curve. Small sectors borrow strength from the global slope rather than pretending a tiny sample is precise.</p></div></div>' +
       '<div class="formula">' + esc(model.valuation.equation) + '<br>fitted value = 10^(category intercept + category slope × log10(TVL))<br>implied value = fitted value × P(mcap recorded | TVL, relative growth, age, chains, category)</div>' +
-      '<div class="model-meta"><div class="mini-stat"><span>Global slope</span><b>' + model.valuation.global.slope.toFixed(3) + '</b></div><div class="mini-stat"><span>Fit sample</span><b>' + model.valuation.comparator_count + '</b></div><div class="mini-stat"><span>Shrink rule</span><b>n / (n + 18)</b></div></div>' +
+      '<div class="model-meta"><div class="mini-stat"><span>Global slope</span><b>' + model.valuation.global.slope.toFixed(3) + '</b></div><div class="mini-stat"><span>Fit sample</span><b>' + model.valuation.comparator_count + '</b></div><div class="mini-stat"><span>Observed mcap cap</span><b>' + fmt(model.valuation.fitted_cap_usd) + '</b></div></div>' +
       '<div class="scroll-table" style="margin-top:12px"><table class="model-table"><thead><tr><th>Category</th><th>n</th><th>Slope</th><th>Intercept</th><th>Local weight</th></tr></thead><tbody>' + fitRows + '</tbody></table></div>' +
       '<p class="model-foot">' + esc(model.valuation.fit_definition) + ' Table shows the ten largest comparator sectors; every fitted sector is available in the detail/model lab.</p></article>' +
       '<article class="panel"><div class="panel-head"><div><p class="eyebrow">03 / Odds model</p><h2>Age adjusts the fitted value</h2><p>' + esc(model.odds.label) + ' Token identifiers and market cap are excluded from the predictors.</p></div></div>' +
       '<div class="validation-grid">' + validationCard('Random holdout · odds', validation.random.odds) + validationCard('Walk-forward · odds', validation.walk_forward.odds) + validationCard('Random features · control', noise.random, 'noise') + '</div>' +
-      '<div class="model-meta"><div class="mini-stat"><span>Positive labels</span><b>' + model.odds.positives + ' / ' + (model.odds.positives + model.odds.negatives) + '</b></div><div class="mini-stat"><span>L2 penalty</span><b>' + model.odds.l2 + '</b></div><div class="mini-stat"><span>Noise check</span><b>' + (noise.failed_as_expected ? 'FAILED ✓' : 'REVIEW') + '</b></div></div>' +
-      '<p class="model-foot">Predictors: ln(TVL), 7d change minus the category median, ln(age + 1), chain count, and category one-hot. Walk-forward trains on earlier listing dates and tests on the latest fifth. Noise control uses deterministic slug-hash features; it should not predict the label. AUC / Brier / P@40 are internal checks, not contest thresholds.</p></article></section>' +
+      '<div class="model-meta"><div class="mini-stat"><span>Positive labels</span><b>' + model.odds.positives + ' / ' + (model.odds.positives + model.odds.negatives) + '</b></div><div class="mini-stat"><span>L2 penalty</span><b>' + model.odds.l2 + '</b></div><div class="mini-stat"><span>Odds noise check</span><b>' + (noise.failed_as_expected ? 'FAILED ✓' : 'REVIEW') + '</b></div></div>' +
+      '<p class="model-foot">Valuation median factor error: random ×' + validation.random.valuation.median_factor_error.toFixed(3) + ' (n=' + validation.random.valuation.test_rows + '), listing-date ×' + validation.walk_forward.valuation.median_factor_error.toFixed(3) + ' (n=' + validation.walk_forward.valuation.test_rows + '). Noise valuation: ×' + noise.valuation_random.median_factor_error.toFixed(3) + ' / ×' + noise.valuation_walk_forward.median_factor_error.toFixed(3) + '. <b>' + (noise.valuation_beats_noise ? 'Valuation beats both noise baselines.' : 'Valuation does not beat the noise baselines; predictive value is unproven.') + '</b> Listing-date odds noise AUC: ' + noise.walk_forward.auc.toFixed(3) + '.</p>' +
+      '<p class="model-foot">Predictors: ln(TVL), 7d change minus the training-category median, ln(age + 1), chain count, and category one-hot. All preprocessing uses training rows only. The listing-date cohort split trains strictly before the test dates and excludes undated rows; snapshot features are not historical observations, so this is not a future-launch backtest. Noise features use fixed hashes. AUC / Brier / P@40 are internal checks, not contest thresholds.</p></article></section>' +
       '<section class="panel" id="self-check"><div class="panel-head"><div><p class="eyebrow">04 / Self-check</p><h2>Evidence before ranking</h2><p>Assertions cover source hygiene, full watchlist coverage, board ordering, farm-plan bounds, and finite fitted models.</p></div><span class="tag">' + data.self_check_score + ' / 100</span></div><div class="check-grid">' + checkItems + '</div></section>' +
       '<section class="panel" id="board"><div class="panel-head"><div><p class="eyebrow">05 / The radar board</p><h2>Clean candidates · value × odds</h2><p>Search, filter, and sort the same rows emitted in board.json. Select any row for its fitted value, probability, and costed farm sequence.</p></div><span class="tag">' + DATA.board_size + ' rows · deterministic rank</span></div>' +
       '<div class="controls"><div class="field"><label for="q">Search protocol, slug, chain</label><input id="q" type="search" placeholder="Try a name or chain" value="' + esc(state.q) + '"></div><div class="field"><label for="category">Category filter</label><select id="category"><option value="all">All categories</option>' + categories.map(function (category) { return '<option value="' + esc(category) + '"' + (state.category === category ? ' selected' : '') + '>' + esc(category) + '</option>'; }).join('') + '</select></div><div class="field"><label for="sort">Sort rows by</label><select id="sort"><option value="value">Implied value</option><option value="tvl">TVL</option><option value="odds">Odds</option><option value="age">Age</option><option value="name">Name</option></select></div><div class="row-count" id="row-count"></div></div>' +
