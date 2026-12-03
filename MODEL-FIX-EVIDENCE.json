@@ -1,0 +1,1701 @@
+{
+  "base_commit": "d12b1ff",
+  "provenance": "Original model re-executed from git d12b1ff on the verified kit-97 snapshot. Resumed pooled values reconstructed with the pre-expansion 105-candidate odds grid and log-MSE valuation selector; final values read from the rebuilt board.json. Only diagnostic metric summaries are kept for that reconstruction because its old value-score field names were obsolete.",
+  "snapshots": [
+    {
+      "kit": "token-radar-01-kit",
+      "bytes": 247940,
+      "sha256": "42a71213519479f3a180cc5010cbbf6bd18a2447fa0ad29e4c5122b6c9184393",
+      "rows": 758,
+      "comparators": 128,
+      "slope": 0.5222655485140031,
+      "intercept": 3.024672805198797,
+      "mean_log_mcap": 7.041482537696952
+    },
+    {
+      "kit": "token-radar-01-kit-97",
+      "bytes": 247940,
+      "sha256": "42a71213519479f3a180cc5010cbbf6bd18a2447fa0ad29e4c5122b6c9184393",
+      "rows": 758,
+      "comparators": 128,
+      "slope": 0.5222655485140031,
+      "intercept": 3.024672805198797,
+      "mean_log_mcap": 7.041482537696952
+    }
+  ],
+  "changed_protocols_between_kits": 0,
+  "original": {
+    "global": {
+      "category": "All categories",
+      "n": 128,
+      "slope": 0.52227,
+      "intercept": 3.02467,
+      "raw_slope": 0.5222655485140031,
+      "shrinkage": 1
+    },
+    "validation": {
+      "random": {
+        "odds": {
+          "auc": 0.6432,
+          "brier": 0.164,
+          "precision_at_40": 0.325,
+          "positives": 37,
+          "test_rows": 165
+        },
+        "valuation": {
+          "median_factor_error": 3.166,
+          "test_rows": 28,
+          "comparator_rows": 100
+        }
+      },
+      "walk_forward": {
+        "odds": {
+          "auc": 0.838,
+          "brier": 0.06,
+          "precision_at_40": 0.175,
+          "positives": 9,
+          "test_rows": 129
+        },
+        "valuation": {
+          "median_factor_error": 6.392,
+          "test_rows": 8,
+          "comparator_rows": 87
+        }
+      },
+      "noise_control": {
+        "random": {
+          "auc": 0.4635,
+          "brier": 0.1764,
+          "precision_at_40": 0.175,
+          "positives": 37,
+          "test_rows": 165
+        },
+        "walk_forward": {
+          "auc": 0.3111,
+          "brier": 0.0797,
+          "precision_at_40": 0.025,
+          "positives": 9,
+          "test_rows": 129
+        },
+        "valuation_random": {
+          "median_factor_error": 2.182,
+          "test_rows": 28,
+          "comparator_rows": 100
+        },
+        "valuation_walk_forward": {
+          "median_factor_error": 4.719,
+          "test_rows": 8,
+          "comparator_rows": 87
+        },
+        "valuation_beats_noise": false,
+        "expected_failure": "Odds noise AUC below 0.65 on both splits. Valuation noise is a separate benchmark; model superiority is reported, never assumed.",
+        "failed_as_expected": true
+      }
+    },
+    "top3": [
+      {
+        "slug": "lightning-network",
+        "value": 11888318
+      },
+      {
+        "slug": "steakhouse-financial",
+        "value": 7200581
+      },
+      {
+        "slug": "veda",
+        "value": 7152514
+      }
+    ]
+  },
+  "resumed_pooled_before": {
+    "prediction_k": 1,
+    "random": {
+      "odds": {
+        "auc": 0.6742,
+        "brier": 0.1619,
+        "precision_at_40": 0.4,
+        "positives": 37,
+        "test_rows": 165
+      },
+      "valuation": {
+        "median_factor_error": 3.166,
+        "test_rows": 28,
+        "comparator_rows": 100
+      }
+    },
+    "walk_forward": {
+      "odds": {
+        "auc": 0.6319,
+        "brier": 0.1128,
+        "precision_at_40": 0.275,
+        "positives": 67,
+        "test_rows": 516
+      },
+      "valuation": {
+        "median_factor_error": 2.868,
+        "test_rows": 61,
+        "comparator_rows": 254
+      }
+    },
+    "noise_control": {
+      "random": {
+        "auc": 0.4635,
+        "brier": 0.1764,
+        "precision_at_40": 0.175,
+        "positives": 37,
+        "test_rows": 165
+      },
+      "walk_forward": {
+        "auc": 0.5998,
+        "brier": 0.1237,
+        "precision_at_40": 0.175,
+        "positives": 67,
+        "test_rows": 516
+      },
+      "valuation_random": {
+        "median_factor_error": 3.004,
+        "test_rows": 28,
+        "comparator_rows": 100
+      },
+      "valuation_walk_forward": {
+        "median_factor_error": 2.999,
+        "test_rows": 61,
+        "comparator_rows": 254
+      },
+      "mean_random": {
+        "median_factor_error": 2.988,
+        "test_rows": 28,
+        "comparator_rows": 100
+      },
+      "mean_walk_forward": {
+        "median_factor_error": 2.581,
+        "test_rows": 61,
+        "comparator_rows": 254
+      },
+      "legacy_single_salt_random": {
+        "median_factor_error": 2.182,
+        "test_rows": 28,
+        "comparator_rows": 100
+      },
+      "legacy_single_salt_walk_forward": {
+        "median_factor_error": 2.723,
+        "test_rows": 61,
+        "comparator_rows": 254
+      },
+      "salts": [
+        17825,
+        4660,
+        39321,
+        1,
+        43981
+      ],
+      "per_salt": [
+        {
+          "salt": 17825,
+          "random_factor_error": 2.182,
+          "pooled_factor_error": 2.723
+        },
+        {
+          "salt": 4660,
+          "random_factor_error": 3.771,
+          "pooled_factor_error": 2.706
+        },
+        {
+          "salt": 39321,
+          "random_factor_error": 2.455,
+          "pooled_factor_error": 2.956
+        },
+        {
+          "salt": 1,
+          "random_factor_error": 3.533,
+          "pooled_factor_error": 4.017
+        },
+        {
+          "salt": 43981,
+          "random_factor_error": 3.078,
+          "pooled_factor_error": 2.591
+        }
+      ],
+      "aggregation": "Arithmetic mean of the five salt-specific median factor errors. Each salt pools all four walk-forward out-of-fold quintiles before its median is computed. The mean predictor is the geometric mean market cap from each training split. Legacy salt 0x45a1 is comparison only; beats requires model < mean and model < multi-salt average on both splits, using unrounded errors.",
+      "valuation_beats_noise": false,
+      "expected_failure": "Hash-only odds control should stay below AUC 0.65. Valuation is compared against both the geometric-mean predictor and the average median factor error of five hash salts.",
+      "failed_as_expected": true
+    }
+  },
+  "median_only_four_hash_folds": {
+    "full_k": 1,
+    "random": {
+      "median_factor_error": 3.166,
+      "test_rows": 28,
+      "comparator_rows": 100
+    },
+    "random_selection": {
+      "k": 1,
+      "inner_median_factor_error": 3.696294,
+      "scores": [
+        {
+          "k": 0,
+          "median_factor_error": 4.354088
+        },
+        {
+          "k": 0.1,
+          "median_factor_error": 4.103145
+        },
+        {
+          "k": 0.25,
+          "median_factor_error": 4.326257
+        },
+        {
+          "k": 0.4,
+          "median_factor_error": 4.392194
+        },
+        {
+          "k": 0.5,
+          "median_factor_error": 4.139523
+        },
+        {
+          "k": 0.65,
+          "median_factor_error": 4.13558
+        },
+        {
+          "k": 0.8,
+          "median_factor_error": 3.866182
+        },
+        {
+          "k": 1,
+          "median_factor_error": 3.696294
+        }
+      ]
+    },
+    "pooled": {
+      "median_factor_error": 2.771,
+      "test_rows": 61,
+      "comparator_rows": 254
+    }
+  },
+  "odds_search": {
+    "recipes": [
+      {
+        "age": "log",
+        "tvl": "none",
+        "growth": false,
+        "chains": false,
+        "categories": false,
+        "chain_identity": false,
+        "age_tvl": false
+      },
+      {
+        "age": "log",
+        "tvl": "none",
+        "growth": false,
+        "chains": true,
+        "categories": false,
+        "chain_identity": false,
+        "age_tvl": false
+      },
+      {
+        "age": "log",
+        "tvl": "relative",
+        "growth": false,
+        "chains": true,
+        "categories": false,
+        "chain_identity": false,
+        "age_tvl": false
+      },
+      {
+        "age": "log",
+        "tvl": "relative",
+        "growth": true,
+        "chains": true,
+        "categories": false,
+        "chain_identity": false,
+        "age_tvl": false
+      },
+      {
+        "age": "log",
+        "tvl": "absolute",
+        "growth": true,
+        "chains": true,
+        "categories": false,
+        "chain_identity": false,
+        "age_tvl": false
+      },
+      {
+        "age": "log",
+        "tvl": "relative",
+        "growth": true,
+        "chains": true,
+        "categories": true,
+        "chain_identity": false,
+        "age_tvl": false
+      },
+      {
+        "age": "log",
+        "tvl": "none",
+        "growth": false,
+        "chains": true,
+        "categories": true,
+        "chain_identity": false,
+        "age_tvl": false
+      },
+      {
+        "age": "bands",
+        "tvl": "none",
+        "growth": false,
+        "chains": false,
+        "categories": false,
+        "chain_identity": false,
+        "age_tvl": false
+      },
+      {
+        "age": "bands",
+        "tvl": "none",
+        "growth": false,
+        "chains": true,
+        "categories": false,
+        "chain_identity": false,
+        "age_tvl": false
+      },
+      {
+        "age": "bands",
+        "tvl": "relative",
+        "growth": false,
+        "chains": true,
+        "categories": false,
+        "chain_identity": false,
+        "age_tvl": false
+      },
+      {
+        "age": "bands",
+        "tvl": "relative",
+        "growth": true,
+        "chains": true,
+        "categories": false,
+        "chain_identity": false,
+        "age_tvl": false
+      },
+      {
+        "age": "bands",
+        "tvl": "absolute",
+        "growth": true,
+        "chains": true,
+        "categories": false,
+        "chain_identity": false,
+        "age_tvl": false
+      },
+      {
+        "age": "bands",
+        "tvl": "relative",
+        "growth": true,
+        "chains": true,
+        "categories": true,
+        "chain_identity": false,
+        "age_tvl": false
+      },
+      {
+        "age": "bands",
+        "tvl": "none",
+        "growth": false,
+        "chains": true,
+        "categories": true,
+        "chain_identity": false,
+        "age_tvl": false
+      },
+      {
+        "age": "piecewise",
+        "tvl": "none",
+        "growth": false,
+        "chains": false,
+        "categories": false,
+        "chain_identity": false,
+        "age_tvl": false
+      },
+      {
+        "age": "piecewise",
+        "tvl": "none",
+        "growth": false,
+        "chains": true,
+        "categories": false,
+        "chain_identity": false,
+        "age_tvl": false
+      },
+      {
+        "age": "piecewise",
+        "tvl": "relative",
+        "growth": false,
+        "chains": true,
+        "categories": false,
+        "chain_identity": false,
+        "age_tvl": false
+      },
+      {
+        "age": "piecewise",
+        "tvl": "relative",
+        "growth": true,
+        "chains": true,
+        "categories": false,
+        "chain_identity": false,
+        "age_tvl": false
+      },
+      {
+        "age": "piecewise",
+        "tvl": "absolute",
+        "growth": true,
+        "chains": true,
+        "categories": false,
+        "chain_identity": false,
+        "age_tvl": false
+      },
+      {
+        "age": "piecewise",
+        "tvl": "relative",
+        "growth": true,
+        "chains": true,
+        "categories": true,
+        "chain_identity": false,
+        "age_tvl": false
+      },
+      {
+        "age": "piecewise",
+        "tvl": "none",
+        "growth": false,
+        "chains": true,
+        "categories": true,
+        "chain_identity": false,
+        "age_tvl": false
+      },
+      {
+        "age": "log",
+        "tvl": "relative",
+        "categories": false,
+        "age_tvl": false,
+        "growth": true,
+        "chains": true,
+        "chain_identity": true
+      },
+      {
+        "age": "log",
+        "tvl": "relative",
+        "categories": false,
+        "age_tvl": true,
+        "growth": true,
+        "chains": true,
+        "chain_identity": true
+      },
+      {
+        "age": "log",
+        "tvl": "relative",
+        "categories": true,
+        "age_tvl": false,
+        "growth": true,
+        "chains": true,
+        "chain_identity": true
+      },
+      {
+        "age": "log",
+        "tvl": "relative",
+        "categories": true,
+        "age_tvl": true,
+        "growth": true,
+        "chains": true,
+        "chain_identity": true
+      },
+      {
+        "age": "log",
+        "tvl": "both",
+        "categories": false,
+        "age_tvl": false,
+        "growth": true,
+        "chains": true,
+        "chain_identity": true
+      },
+      {
+        "age": "log",
+        "tvl": "both",
+        "categories": false,
+        "age_tvl": true,
+        "growth": true,
+        "chains": true,
+        "chain_identity": true
+      },
+      {
+        "age": "log",
+        "tvl": "both",
+        "categories": true,
+        "age_tvl": false,
+        "growth": true,
+        "chains": true,
+        "chain_identity": true
+      },
+      {
+        "age": "log",
+        "tvl": "both",
+        "categories": true,
+        "age_tvl": true,
+        "growth": true,
+        "chains": true,
+        "chain_identity": true
+      },
+      {
+        "age": "bands",
+        "tvl": "relative",
+        "categories": false,
+        "age_tvl": false,
+        "growth": true,
+        "chains": true,
+        "chain_identity": true
+      },
+      {
+        "age": "bands",
+        "tvl": "relative",
+        "categories": false,
+        "age_tvl": true,
+        "growth": true,
+        "chains": true,
+        "chain_identity": true
+      },
+      {
+        "age": "bands",
+        "tvl": "relative",
+        "categories": true,
+        "age_tvl": false,
+        "growth": true,
+        "chains": true,
+        "chain_identity": true
+      },
+      {
+        "age": "bands",
+        "tvl": "relative",
+        "categories": true,
+        "age_tvl": true,
+        "growth": true,
+        "chains": true,
+        "chain_identity": true
+      },
+      {
+        "age": "bands",
+        "tvl": "both",
+        "categories": false,
+        "age_tvl": false,
+        "growth": true,
+        "chains": true,
+        "chain_identity": true
+      },
+      {
+        "age": "bands",
+        "tvl": "both",
+        "categories": false,
+        "age_tvl": true,
+        "growth": true,
+        "chains": true,
+        "chain_identity": true
+      },
+      {
+        "age": "bands",
+        "tvl": "both",
+        "categories": true,
+        "age_tvl": false,
+        "growth": true,
+        "chains": true,
+        "chain_identity": true
+      },
+      {
+        "age": "bands",
+        "tvl": "both",
+        "categories": true,
+        "age_tvl": true,
+        "growth": true,
+        "chains": true,
+        "chain_identity": true
+      },
+      {
+        "age": "piecewise",
+        "tvl": "relative",
+        "categories": false,
+        "age_tvl": false,
+        "growth": true,
+        "chains": true,
+        "chain_identity": true
+      },
+      {
+        "age": "piecewise",
+        "tvl": "relative",
+        "categories": false,
+        "age_tvl": true,
+        "growth": true,
+        "chains": true,
+        "chain_identity": true
+      },
+      {
+        "age": "piecewise",
+        "tvl": "relative",
+        "categories": true,
+        "age_tvl": false,
+        "growth": true,
+        "chains": true,
+        "chain_identity": true
+      },
+      {
+        "age": "piecewise",
+        "tvl": "relative",
+        "categories": true,
+        "age_tvl": true,
+        "growth": true,
+        "chains": true,
+        "chain_identity": true
+      },
+      {
+        "age": "piecewise",
+        "tvl": "both",
+        "categories": false,
+        "age_tvl": false,
+        "growth": true,
+        "chains": true,
+        "chain_identity": true
+      },
+      {
+        "age": "piecewise",
+        "tvl": "both",
+        "categories": false,
+        "age_tvl": true,
+        "growth": true,
+        "chains": true,
+        "chain_identity": true
+      },
+      {
+        "age": "piecewise",
+        "tvl": "both",
+        "categories": true,
+        "age_tvl": false,
+        "growth": true,
+        "chains": true,
+        "chain_identity": true
+      },
+      {
+        "age": "piecewise",
+        "tvl": "both",
+        "categories": true,
+        "age_tvl": true,
+        "growth": true,
+        "chains": true,
+        "chain_identity": true
+      }
+    ],
+    "l2_grid": [
+      0.001,
+      0.003,
+      0.01,
+      0.04,
+      0.1,
+      0.3,
+      1,
+      3,
+      10
+    ],
+    "candidates": 405
+  },
+  "final": {
+    "valuation": {
+      "comparator_count": 128,
+      "fitted_cap_usd": 2646363290,
+      "prediction_k": 0.1,
+      "train_mean_log_mcap": 7.041482537696952,
+      "selection": {
+        "k": 0.1,
+        "method": "leave-one-out",
+        "inner_test_rows": 128,
+        "inner_median_factor_error": 3.607635,
+        "scores": [
+          {
+            "k": 0,
+            "median_factor_error": 3.807535
+          },
+          {
+            "k": 0.1,
+            "median_factor_error": 3.607635
+          },
+          {
+            "k": 0.25,
+            "median_factor_error": 3.788841
+          },
+          {
+            "k": 0.4,
+            "median_factor_error": 4.018272
+          },
+          {
+            "k": 0.5,
+            "median_factor_error": 4.10818
+          },
+          {
+            "k": 0.65,
+            "median_factor_error": 4.097891
+          },
+          {
+            "k": 0.8,
+            "median_factor_error": 3.643055
+          },
+          {
+            "k": 1,
+            "median_factor_error": 3.983412
+          }
+        ]
+      },
+      "global": {
+        "category": "All categories",
+        "n": 128,
+        "slope": 0.52227,
+        "intercept": 3.02467,
+        "raw_slope": 0.5222655485140031,
+        "shrinkage": 1
+      },
+      "categories": [
+        {
+          "category": "AI Agents",
+          "n": 2,
+          "slope": 0.52145,
+          "intercept": 3.03018,
+          "raw_slope": -10.44462,
+          "shrinkage": 0.0001
+        },
+        {
+          "category": "Basis Trading",
+          "n": 7,
+          "slope": 0.52144,
+          "intercept": 3.16378,
+          "raw_slope": 0.51862,
+          "shrinkage": 0.2279
+        },
+        {
+          "category": "Bridge",
+          "n": 6,
+          "slope": 0.57075,
+          "intercept": 2.64632,
+          "raw_slope": 0.7569,
+          "shrinkage": 0.2066
+        },
+        {
+          "category": "CDP",
+          "n": 3,
+          "slope": 0.48132,
+          "intercept": 3.26744,
+          "raw_slope": -1.82948,
+          "shrinkage": 0.0174
+        },
+        {
+          "category": "CEX",
+          "n": 9,
+          "slope": 0.52926,
+          "intercept": 3.07028,
+          "raw_slope": 0.54543,
+          "shrinkage": 0.302
+        },
+        {
+          "category": "Canonical Bridge",
+          "n": 8,
+          "slope": 0.52979,
+          "intercept": 3.06418,
+          "raw_slope": 0.55247,
+          "shrinkage": 0.2491
+        },
+        {
+          "category": "Chain",
+          "n": 1,
+          "slope": 0.52227,
+          "intercept": 3.07062,
+          "raw_slope": 1,
+          "shrinkage": 0
+        },
+        {
+          "category": "Collateral Management",
+          "n": 1,
+          "slope": 0.52227,
+          "intercept": 3.10156,
+          "raw_slope": 1,
+          "shrinkage": 0
+        },
+        {
+          "category": "Cross Chain Bridge",
+          "n": 4,
+          "slope": 0.50939,
+          "intercept": 3.17099,
+          "raw_slope": 0.33254,
+          "shrinkage": 0.0679
+        },
+        {
+          "category": "DOR",
+          "n": 1,
+          "slope": 0.52227,
+          "intercept": 3.00449,
+          "raw_slope": 1,
+          "shrinkage": 0
+        },
+        {
+          "category": "Decentralized AI",
+          "n": 1,
+          "slope": 0.52227,
+          "intercept": 3.07333,
+          "raw_slope": 1,
+          "shrinkage": 0
+        },
+        {
+          "category": "Derivatives",
+          "n": 2,
+          "slope": 0.5279,
+          "intercept": 3.04363,
+          "raw_slope": 2.28715,
+          "shrinkage": 0.0032
+        },
+        {
+          "category": "Dexs",
+          "n": 11,
+          "slope": 0.7366,
+          "intercept": 1.47817,
+          "raw_slope": 1.77624,
+          "shrinkage": 0.1709
+        },
+        {
+          "category": "Dual-Token Stablecoin",
+          "n": 1,
+          "slope": 0.52227,
+          "intercept": 2.98522,
+          "raw_slope": 1,
+          "shrinkage": 0
+        },
+        {
+          "category": "Indexes",
+          "n": 3,
+          "slope": 0.53811,
+          "intercept": 2.90065,
+          "raw_slope": 0.90319,
+          "shrinkage": 0.0416
+        },
+        {
+          "category": "Launchpad",
+          "n": 1,
+          "slope": 0.52227,
+          "intercept": 3.02366,
+          "raw_slope": 1,
+          "shrinkage": 0
+        },
+        {
+          "category": "Lending",
+          "n": 15,
+          "slope": 0.86257,
+          "intercept": 0.39965,
+          "raw_slope": 1.49949,
+          "shrinkage": 0.3482
+        },
+        {
+          "category": "Leveraged Farming",
+          "n": 1,
+          "slope": 0.52227,
+          "intercept": 3.02428,
+          "raw_slope": 1,
+          "shrinkage": 0
+        },
+        {
+          "category": "Liquid Restaking",
+          "n": 2,
+          "slope": 0.57624,
+          "intercept": 2.56827,
+          "raw_slope": 2.32993,
+          "shrinkage": 0.0299
+        },
+        {
+          "category": "Liquid Staking",
+          "n": 9,
+          "slope": 0.53727,
+          "intercept": 2.76274,
+          "raw_slope": 0.57147,
+          "shrinkage": 0.305
+        },
+        {
+          "category": "Liquidity Manager",
+          "n": 1,
+          "slope": 0.52227,
+          "intercept": 2.94613,
+          "raw_slope": 1,
+          "shrinkage": 0
+        },
+        {
+          "category": "NFT Marketplace",
+          "n": 1,
+          "slope": 0.52227,
+          "intercept": 3.05686,
+          "raw_slope": 1,
+          "shrinkage": 0
+        },
+        {
+          "category": "Onchain Capital Allocator",
+          "n": 2,
+          "slope": 0.52219,
+          "intercept": 2.95733,
+          "raw_slope": -172.31245,
+          "shrinkage": 0
+        },
+        {
+          "category": "Options",
+          "n": 1,
+          "slope": 0.52227,
+          "intercept": 3.04876,
+          "raw_slope": 1,
+          "shrinkage": 0
+        },
+        {
+          "category": "Payments",
+          "n": 2,
+          "slope": 0.52124,
+          "intercept": 2.98009,
+          "raw_slope": 0.14517,
+          "shrinkage": 0.0027
+        },
+        {
+          "category": "Prediction Market",
+          "n": 1,
+          "slope": 0.52227,
+          "intercept": 3.17393,
+          "raw_slope": 1,
+          "shrinkage": 0
+        },
+        {
+          "category": "Privacy",
+          "n": 3,
+          "slope": 0.45819,
+          "intercept": 3.62645,
+          "raw_slope": -0.9031,
+          "shrinkage": 0.045
+        },
+        {
+          "category": "RWA",
+          "n": 9,
+          "slope": 0.48865,
+          "intercept": 3.31287,
+          "raw_slope": 0.39164,
+          "shrinkage": 0.2573
+        },
+        {
+          "category": "Restaking",
+          "n": 2,
+          "slope": 0.52675,
+          "intercept": 2.97364,
+          "raw_slope": 2.06245,
+          "shrinkage": 0.0029
+        },
+        {
+          "category": "Risk Curators",
+          "n": 1,
+          "slope": 0.52227,
+          "intercept": 3.06819,
+          "raw_slope": 1,
+          "shrinkage": 0
+        },
+        {
+          "category": "Staking Pool",
+          "n": 2,
+          "slope": 0.55884,
+          "intercept": 2.54186,
+          "raw_slope": 1.70013,
+          "shrinkage": 0.031
+        },
+        {
+          "category": "Token Locker",
+          "n": 2,
+          "slope": 0.46212,
+          "intercept": 3.5206,
+          "raw_slope": -2.48412,
+          "shrinkage": 0.02
+        },
+        {
+          "category": "Yield",
+          "n": 9,
+          "slope": 0.57004,
+          "intercept": 2.56949,
+          "raw_slope": 0.70779,
+          "shrinkage": 0.2575
+        },
+        {
+          "category": "Yield Aggregator",
+          "n": 4,
+          "slope": 0.51667,
+          "intercept": 2.9806,
+          "raw_slope": 0.43698,
+          "shrinkage": 0.0656
+        }
+      ],
+      "equation": "prediction_log10 = train_mean_log_mcap + k × (category_fit_log10 − train_mean_log_mcap)",
+      "fit_definition": "Positive-mcap OLS; slope weight = n/(n+18) × Sxx/(Sxx+1), where Sxx is centered log10(TVL) spread. Category centers also shrink with n/(n+18). Inner CV minimizes pooled median factor error over training comparators: leave-one-out for the full/random fits, expanding listing-date folds for temporal fits. Every inner fold learns its own curve, mean, and cap. Predictions are capped at the maximum training mcap."
+    },
+    "odds": {
+      "selection": {
+        "recipe": {
+          "age": "piecewise",
+          "tvl": "relative",
+          "categories": true,
+          "age_tvl": true,
+          "growth": true,
+          "chains": true,
+          "chain_identity": true
+        },
+        "l2": 0.1,
+        "inner_auc": 0.705868,
+        "inner_brier": 0.141374,
+        "candidates": 405
+      },
+      "numeric_features": [
+        "age_missing",
+        "ln_age_days_plus_one",
+        "ln_age_hinge_180d",
+        "ln_age_hinge_365d",
+        "ln_age_hinge_730d",
+        "chain_count",
+        "chain:Ethereum",
+        "chain:Solana",
+        "chain:Arbitrum",
+        "chain:Base",
+        "chain:Optimism",
+        "chain:Binance",
+        "chain:Polygon",
+        "chain:Avalanche",
+        "chain:Bitcoin",
+        "ln_tvl_minus_category_median",
+        "ln_age_centered_x_ln_tvl_centered",
+        "growth_minus_category_median_pct"
+      ]
+    },
+    "validation": {
+      "random": {
+        "odds": {
+          "auc": 0.6729,
+          "brier": 0.1652,
+          "precision_at_40": 0.35,
+          "positives": 37,
+          "test_rows": 165
+        },
+        "valuation": {
+          "median_factor_error": 2.614,
+          "test_rows": 28,
+          "comparator_rows": 100
+        },
+        "odds_selection": {
+          "recipe": {
+            "age": "piecewise",
+            "tvl": "relative",
+            "categories": false,
+            "age_tvl": true,
+            "growth": true,
+            "chains": true,
+            "chain_identity": true
+          },
+          "l2": 0.3,
+          "inner_auc": 0.702954,
+          "inner_brier": 0.138777,
+          "candidates": 405
+        },
+        "valuation_selection": {
+          "k": 0.65,
+          "method": "leave-one-out",
+          "inner_test_rows": 100,
+          "inner_median_factor_error": 3.964562,
+          "scores": [
+            {
+              "k": 0,
+              "median_factor_error": 4.462322
+            },
+            {
+              "k": 0.1,
+              "median_factor_error": 4.562254
+            },
+            {
+              "k": 0.25,
+              "median_factor_error": 4.650902
+            },
+            {
+              "k": 0.4,
+              "median_factor_error": 4.440574
+            },
+            {
+              "k": 0.5,
+              "median_factor_error": 4.536645
+            },
+            {
+              "k": 0.65,
+              "median_factor_error": 3.964562
+            },
+            {
+              "k": 0.8,
+              "median_factor_error": 4.038005
+            },
+            {
+              "k": 1,
+              "median_factor_error": 4.096079
+            }
+          ]
+        }
+      },
+      "walk_forward": {
+        "odds": {
+          "auc": 0.6283,
+          "brier": 0.1121,
+          "precision_at_40": 0.25,
+          "positives": 67,
+          "test_rows": 516
+        },
+        "valuation": {
+          "median_factor_error": 2.242,
+          "test_rows": 61,
+          "comparator_rows": 254
+        },
+        "folds": [
+          {
+            "train_fraction": 0.2,
+            "train_before": "2023-07-04",
+            "test_before": "2024-08-26",
+            "train_rows": 129,
+            "odds": {
+              "auc": 0.5171,
+              "brier": 0.1721,
+              "precision_at_40": 0.25,
+              "positives": 27,
+              "test_rows": 128
+            },
+            "valuation": {
+              "median_factor_error": 2.182,
+              "test_rows": 24,
+              "comparator_rows": 34
+            },
+            "odds_selection": {
+              "recipe": {
+                "age": "log",
+                "tvl": "both",
+                "categories": true,
+                "age_tvl": false,
+                "growth": true,
+                "chains": true,
+                "chain_identity": true
+              },
+              "l2": 3,
+              "inner_auc": 0.605983,
+              "inner_brier": 0.209086,
+              "candidates": 405
+            },
+            "valuation_selection": {
+              "k": 0.5,
+              "method": "expanding-listing-date",
+              "inner_test_rows": 29,
+              "inner_median_factor_error": 4.414177,
+              "scores": [
+                {
+                  "k": 0,
+                  "median_factor_error": 8.200991
+                },
+                {
+                  "k": 0.1,
+                  "median_factor_error": 7.224433
+                },
+                {
+                  "k": 0.25,
+                  "median_factor_error": 5.696021
+                },
+                {
+                  "k": 0.4,
+                  "median_factor_error": 4.938741
+                },
+                {
+                  "k": 0.5,
+                  "median_factor_error": 4.414177
+                },
+                {
+                  "k": 0.65,
+                  "median_factor_error": 4.512663
+                },
+                {
+                  "k": 0.8,
+                  "median_factor_error": 4.509293
+                },
+                {
+                  "k": 1,
+                  "median_factor_error": 5.008971
+                }
+              ]
+            }
+          },
+          {
+            "train_fraction": 0.4,
+            "train_before": "2024-08-26",
+            "test_before": "2025-05-20",
+            "train_rows": 257,
+            "odds": {
+              "auc": 0.4262,
+              "brier": 0.1187,
+              "precision_at_40": 0.075,
+              "positives": 17,
+              "test_rows": 127
+            },
+            "valuation": {
+              "median_factor_error": 2.242,
+              "test_rows": 17,
+              "comparator_rows": 58
+            },
+            "odds_selection": {
+              "recipe": {
+                "age": "piecewise",
+                "tvl": "absolute",
+                "growth": true,
+                "chains": true,
+                "categories": false,
+                "chain_identity": false,
+                "age_tvl": false
+              },
+              "l2": 0.3,
+              "inner_auc": 0.585039,
+              "inner_brier": 0.187831,
+              "candidates": 405
+            },
+            "valuation_selection": {
+              "k": 0.5,
+              "method": "expanding-listing-date",
+              "inner_test_rows": 47,
+              "inner_median_factor_error": 2.660137,
+              "scores": [
+                {
+                  "k": 0,
+                  "median_factor_error": 3.73777
+                },
+                {
+                  "k": 0.1,
+                  "median_factor_error": 3.455607
+                },
+                {
+                  "k": 0.25,
+                  "median_factor_error": 2.976735
+                },
+                {
+                  "k": 0.4,
+                  "median_factor_error": 3.064984
+                },
+                {
+                  "k": 0.5,
+                  "median_factor_error": 2.660137
+                },
+                {
+                  "k": 0.65,
+                  "median_factor_error": 3.057158
+                },
+                {
+                  "k": 0.8,
+                  "median_factor_error": 3.473803
+                },
+                {
+                  "k": 1,
+                  "median_factor_error": 3.063144
+                }
+              ]
+            }
+          },
+          {
+            "train_fraction": 0.6,
+            "train_before": "2025-05-20",
+            "test_before": "2026-02-02",
+            "train_rows": 384,
+            "odds": {
+              "auc": 0.3874,
+              "brier": 0.0968,
+              "precision_at_40": 0.025,
+              "positives": 14,
+              "test_rows": 132
+            },
+            "valuation": {
+              "median_factor_error": 3.373,
+              "test_rows": 12,
+              "comparator_rows": 75
+            },
+            "odds_selection": {
+              "recipe": {
+                "age": "log",
+                "tvl": "none",
+                "growth": false,
+                "chains": false,
+                "categories": false,
+                "chain_identity": false,
+                "age_tvl": false
+              },
+              "l2": 0.01,
+              "inner_auc": 0.607433,
+              "inner_brier": 0.16552,
+              "candidates": 405
+            },
+            "valuation_selection": {
+              "k": 0.65,
+              "method": "expanding-listing-date",
+              "inner_test_rows": 60,
+              "inner_median_factor_error": 2.63355,
+              "scores": [
+                {
+                  "k": 0,
+                  "median_factor_error": 3.519586
+                },
+                {
+                  "k": 0.1,
+                  "median_factor_error": 3.229293
+                },
+                {
+                  "k": 0.25,
+                  "median_factor_error": 2.926793
+                },
+                {
+                  "k": 0.4,
+                  "median_factor_error": 2.861189
+                },
+                {
+                  "k": 0.5,
+                  "median_factor_error": 2.782311
+                },
+                {
+                  "k": 0.65,
+                  "median_factor_error": 2.63355
+                },
+                {
+                  "k": 0.8,
+                  "median_factor_error": 2.796277
+                },
+                {
+                  "k": 1,
+                  "median_factor_error": 2.785223
+                }
+              ]
+            }
+          },
+          {
+            "train_fraction": 0.8,
+            "train_before": "2026-02-02",
+            "test_before": null,
+            "train_rows": 516,
+            "odds": {
+              "auc": 0.8259,
+              "brier": 0.0618,
+              "precision_at_40": 0.175,
+              "positives": 9,
+              "test_rows": 129
+            },
+            "valuation": {
+              "median_factor_error": 5.352,
+              "test_rows": 8,
+              "comparator_rows": 87
+            },
+            "odds_selection": {
+              "recipe": {
+                "age": "piecewise",
+                "tvl": "relative",
+                "growth": true,
+                "chains": true,
+                "categories": true,
+                "chain_identity": false,
+                "age_tvl": false
+              },
+              "l2": 0.3,
+              "inner_auc": 0.625151,
+              "inner_brier": 0.147615,
+              "candidates": 405
+            },
+            "valuation_selection": {
+              "k": 0.25,
+              "method": "expanding-listing-date",
+              "inner_test_rows": 70,
+              "inner_median_factor_error": 2.916352,
+              "scores": [
+                {
+                  "k": 0,
+                  "median_factor_error": 3.499401
+                },
+                {
+                  "k": 0.1,
+                  "median_factor_error": 3.477122
+                },
+                {
+                  "k": 0.25,
+                  "median_factor_error": 2.916352
+                },
+                {
+                  "k": 0.4,
+                  "median_factor_error": 3.082157
+                },
+                {
+                  "k": 0.5,
+                  "median_factor_error": 3.300771
+                },
+                {
+                  "k": 0.65,
+                  "median_factor_error": 3.341742
+                },
+                {
+                  "k": 0.8,
+                  "median_factor_error": 3.360826
+                },
+                {
+                  "k": 1,
+                  "median_factor_error": 3.294866
+                }
+              ]
+            }
+          }
+        ],
+        "excluded_undated": 113,
+        "method": "Four expanding-window listing-date folds. Each fold trains on all earlier dated rows and tests on the next date quintile; metrics pool each out-of-fold prediction once. Undated rows are excluded. The 80% train / latest-quintile single cutoff is fold 4."
+      },
+      "noise_control": {
+        "random": {
+          "auc": 0.4635,
+          "brier": 0.1764,
+          "precision_at_40": 0.175,
+          "positives": 37,
+          "test_rows": 165
+        },
+        "walk_forward": {
+          "auc": 0.5998,
+          "brier": 0.1237,
+          "precision_at_40": 0.175,
+          "positives": 67,
+          "test_rows": 516
+        },
+        "valuation_random": {
+          "median_factor_error": 3.004,
+          "test_rows": 28,
+          "comparator_rows": 100
+        },
+        "valuation_walk_forward": {
+          "median_factor_error": 2.999,
+          "test_rows": 61,
+          "comparator_rows": 254
+        },
+        "mean_random": {
+          "median_factor_error": 2.988,
+          "test_rows": 28,
+          "comparator_rows": 100
+        },
+        "mean_walk_forward": {
+          "median_factor_error": 2.581,
+          "test_rows": 61,
+          "comparator_rows": 254
+        },
+        "legacy_single_salt_random": {
+          "median_factor_error": 2.182,
+          "test_rows": 28,
+          "comparator_rows": 100
+        },
+        "legacy_single_salt_walk_forward": {
+          "median_factor_error": 2.723,
+          "test_rows": 61,
+          "comparator_rows": 254
+        },
+        "salts": [
+          17825,
+          4660,
+          39321,
+          1,
+          43981
+        ],
+        "per_salt": [
+          {
+            "salt": 17825,
+            "random_factor_error": 2.182,
+            "pooled_factor_error": 2.723
+          },
+          {
+            "salt": 4660,
+            "random_factor_error": 3.771,
+            "pooled_factor_error": 2.706
+          },
+          {
+            "salt": 39321,
+            "random_factor_error": 2.455,
+            "pooled_factor_error": 2.956
+          },
+          {
+            "salt": 1,
+            "random_factor_error": 3.533,
+            "pooled_factor_error": 4.017
+          },
+          {
+            "salt": 43981,
+            "random_factor_error": 3.078,
+            "pooled_factor_error": 2.591
+          }
+        ],
+        "aggregation": "Arithmetic mean of the five salt-specific median factor errors. Each salt pools all four walk-forward out-of-fold quintiles before its median is computed. The mean predictor is the geometric mean market cap from each training split. Legacy salt 0x45a1 is comparison only; beats requires model < mean and model < multi-salt average on both splits, using unrounded errors.",
+        "valuation_beats_noise": true,
+        "expected_failure": "Hash-only odds control should stay below AUC 0.65. Valuation is compared against both the geometric-mean predictor and the average median factor error of five hash salts.",
+        "failed_as_expected": true
+      }
+    },
+    "top3": [
+      {
+        "slug": "steer-protocol",
+        "fitted_value_usd": 10109752,
+        "odds": 0.49826,
+        "implied_value_usd": 5037284
+      },
+      {
+        "slug": "anemoy-capital",
+        "fitted_value_usd": 10776426,
+        "odds": 0.394831,
+        "implied_value_usd": 4254864
+      },
+      {
+        "slug": "manta-cedefi",
+        "fitted_value_usd": 10985229,
+        "odds": 0.331919,
+        "implied_value_usd": 3646202
+      }
+    ]
+  },
+  "label_leakage_probe": {
+    "method": "Flip every outer random test label while leaving training rows unchanged. Re-fit both selectors; selection objects remain byte-for-byte equal to the actual board validation.",
+    "random_held_out_rows_flipped": 165,
+    "odds_selection_unchanged": true,
+    "value_selection_unchanged": true
+  },
+  "verification": {
+    "board_rows": 178,
+    "token_rows": 0,
+    "browser_default_fit_matches": 178,
+    "valuation_beats_stable_baselines": true,
+    "chain_flags": [
+      {
+        "chain": "Ethereum",
+        "rows": 424
+      },
+      {
+        "chain": "Solana",
+        "rows": 152
+      },
+      {
+        "chain": "Arbitrum",
+        "rows": 188
+      },
+      {
+        "chain": "Base",
+        "rows": 176
+      },
+      {
+        "chain": "Optimism",
+        "rows": 117
+      },
+      {
+        "chain": "Binance",
+        "rows": 178
+      },
+      {
+        "chain": "Polygon",
+        "rows": 122
+      },
+      {
+        "chain": "Avalanche",
+        "rows": 125
+      },
+      {
+        "chain": "Bitcoin",
+        "rows": 105
+      }
+    ],
+    "dashboard_bytes": 46700,
+    "dossier_text_bytes": 46966,
+    "images": [
+      {
+        "name": "1-board.png",
+        "bytes": 140411,
+        "sha256": "d7f742170f841a746f41bc7405c36f03cd4f81b3ceabd331dc65865bbd00c372",
+        "width": 1440,
+        "height": 900
+      },
+      {
+        "name": "2-detail.png",
+        "bytes": 210704,
+        "sha256": "c18ed983ae28b0b791e33d92d0035fe9624fbd1d0d6bb98a42465054644f9273",
+        "width": 1440,
+        "height": 900
+      },
+      {
+        "name": "3-filtered.png",
+        "bytes": 138268,
+        "sha256": "8194d005b737a1f8c621876a0e86465409357aa7bc35199740713a9b12f2da35",
+        "width": 1440,
+        "height": 900
+      }
+    ],
+    "files": {
+      "board.json": {
+        "bytes": 419009,
+        "sha256": "798c9c5beeced651a87b11a3977af36486b0754421188747d98e2245ca204cbb"
+      },
+      "data.js": {
+        "bytes": 453373,
+        "sha256": "a1aaa1340f1674236c7867a4d009da2acb4ca981411afed0e8904ca070801a51"
+      },
+      "dossier.json": {
+        "bytes": 700934,
+        "sha256": "372d729a5148121295266e309e1884d8db44e117600b2ee1a5c1e481755a3136"
+      },
+      "dashboard/app.css": {
+        "bytes": 14979,
+        "sha256": "92c26fdc454badf50bf995d296dedab5fed7162924d6c109fa0aac7830abaab3"
+      },
+      "dashboard/app.js": {
+        "bytes": 31229,
+        "sha256": "6f0613291e5d1b06a1ce17d9a91151e01b9dd0ab59321fad97121b64f6b82422"
+      },
+      "dashboard/index.html": {
+        "bytes": 492,
+        "sha256": "8b496e3b64d334aaf7763df241a7391d22bd6f4726b53a0289d5337f012c0a13"
+      },
+      "screenshots/1-board.png": {
+        "bytes": 140411,
+        "sha256": "d7f742170f841a746f41bc7405c36f03cd4f81b3ceabd331dc65865bbd00c372"
+      },
+      "screenshots/2-detail.png": {
+        "bytes": 210704,
+        "sha256": "c18ed983ae28b0b791e33d92d0035fe9624fbd1d0d6bb98a42465054644f9273"
+      },
+      "screenshots/3-filtered.png": {
+        "bytes": 138268,
+        "sha256": "8194d005b737a1f8c621876a0e86465409357aa7bc35199740713a9b12f2da35"
+      }
+    },
+    "two_staging_builds_identical": true,
+    "final_output_matches_staging": true,
+    "source_sha256": {
+      "lib/model.ts": "48805c5ef90645f6e77adc790ddbb162b89038d7dfc714e748919c151d56d6bd",
+      "dashboard/app.js": "6f0613291e5d1b06a1ce17d9a91151e01b9dd0ab59321fad97121b64f6b82422",
+      "scripts/verify-build.mjs": "2c496ca92d19861910a2011ac29218919663f6e9e598db250880e37b8f1813c8"
+    }
+  },
+  "screenshot_render": {
+    "machine": "m_agqwgojuwrrzvczdq5nkucnaba",
+    "transfer_sha256": "4e2c2f38c926d0f2925de5ef39176a20eb74c1d048f1ae428319d0147abc6274",
+    "images": [
+      {
+        "name": "1-board.png",
+        "rows": 178,
+        "bytes": 140411,
+        "sha256": "d7f742170f841a746f41bc7405c36f03cd4f81b3ceabd331dc65865bbd00c372"
+      },
+      {
+        "name": "2-detail.png",
+        "rows": 178,
+        "bytes": 210704,
+        "sha256": "c18ed983ae28b0b791e33d92d0035fe9624fbd1d0d6bb98a42465054644f9273"
+      },
+      {
+        "name": "3-filtered.png",
+        "rows": 14,
+        "bytes": 138268,
+        "sha256": "8194d005b737a1f8c621876a0e86465409357aa7bc35199740713a9b12f2da35"
+      }
+    ]
+  },
+  "machine_after_render": {
+    "name": "bagusagent",
+    "state": "suspended",
+    "runtime_ready": false,
+    "verified_revision": 40
+  }
+}

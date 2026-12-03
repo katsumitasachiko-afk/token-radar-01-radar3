@@ -52,6 +52,43 @@ export interface ValueMetric {
   comparator_rows: number;
 }
 
+interface OddsSpec {
+  age: 'log' | 'bands' | 'piecewise';
+  tvl: 'none' | 'absolute' | 'relative' | 'both';
+  growth: boolean;
+  chains: boolean;
+  categories: boolean;
+  chain_identity: boolean;
+  age_tvl: boolean;
+}
+
+interface OddsSelection {
+  recipe: OddsSpec;
+  l2: number;
+  inner_auc: number;
+  inner_brier: number;
+  candidates: number;
+}
+
+interface ValueSelection {
+  k: number;
+  method: 'leave-one-out' | 'expanding-listing-date';
+  inner_test_rows: number;
+  inner_median_factor_error: number;
+  scores: Array<{ k: number; median_factor_error: number }>;
+}
+
+interface ValidationFold {
+  train_fraction: number;
+  train_before: string;
+  test_before: string | null;
+  train_rows: number;
+  odds: OddsMetric;
+  valuation: ValueMetric;
+  odds_selection: OddsSelection;
+  valuation_selection: ValueSelection;
+}
+
 export interface FarmEconomics {
   notional_usd: number;
   hold_days: number;
@@ -126,6 +163,9 @@ export interface RadarData {
     valuation: {
       comparator_count: number;
       fitted_cap_usd: number;
+      prediction_k: number;
+      train_mean_log_mcap: number;
+      selection: ValueSelection;
       global: RegressionFit;
       categories: RegressionFit[];
       equation: string;
@@ -141,6 +181,8 @@ export interface RadarData {
       category_coefficients: Array<{ category: string; coefficient: number }>;
       feature_coefficients: Array<{ feature: string; coefficient: number }>;
       growth_medians: Array<{ category: string; median_pct: number }>;
+      selection: OddsSelection;
+      selection_method: string;
     };
     farm_assumptions: {
       t_bill_apy_pct: number;
@@ -149,13 +191,26 @@ export interface RadarData {
     };
   };
   validation: {
-    random: { odds: OddsMetric; valuation: ValueMetric };
-    walk_forward: { odds: OddsMetric; valuation: ValueMetric };
+    random: { odds: OddsMetric; valuation: ValueMetric; odds_selection: OddsSelection; valuation_selection: ValueSelection };
+    walk_forward: {
+      odds: OddsMetric;
+      valuation: ValueMetric;
+      folds: ValidationFold[];
+      excluded_undated: number;
+      method: string;
+    };
     noise_control: {
       random: OddsMetric;
       walk_forward: OddsMetric;
       valuation_random: ValueMetric;
       valuation_walk_forward: ValueMetric;
+      mean_random: ValueMetric;
+      mean_walk_forward: ValueMetric;
+      legacy_single_salt_random: ValueMetric;
+      legacy_single_salt_walk_forward: ValueMetric;
+      salts: number[];
+      per_salt: Array<{ salt: number; random_factor_error: number; pooled_factor_error: number }>;
+      aggregation: string;
       valuation_beats_noise: boolean;
       expected_failure: string;
       failed_as_expected: boolean;
@@ -271,10 +326,16 @@ interface ValueModel {
   categories: RegressionFit[];
   byCategory: Map<string, RegressionFit>;
   fittedCap: number;
+  meanLog: number;
+  selection: ValueSelection;
 }
 
-function fitValueModel(protocols: SnapshotProtocol[]): ValueModel {
-  const comparators = protocols.filter((p) => p.tvl_usd > 0 && p.mcap_usd !== null && p.mcap_usd > 0);
+function isComparator(p: SnapshotProtocol): boolean {
+  return p.tvl_usd > 0 && p.mcap_usd !== null && p.mcap_usd > 0;
+}
+
+function fitValueCurve(protocols: SnapshotProtocol[]): ValueModel {
+  const comparators = protocols.filter(isComparator);
   const global = fitLine(comparators.map((p) => ({ x: Math.log10(p.tvl_usd), y: Math.log10(p.mcap_usd!) })), 'All categories');
   const groups = new Map<string, SnapshotProtocol[]>();
   for (const p of comparators) {
@@ -300,14 +361,55 @@ function fitValueModel(protocols: SnapshotProtocol[]): ValueModel {
   });
   const byCategory = new Map(categories.map((fit) => [fit.category, fit]));
   const fittedCap = Math.max(1, ...comparators.map((p) => p.mcap_usd!));
-  return { global, categories, byCategory, fittedCap };
+  const meanLog = comparators.length ? comparators.reduce((sum, p) => sum + Math.log10(p.mcap_usd!), 0) / comparators.length : 0;
+  return { global, categories, byCategory, fittedCap, meanLog, selection: { k: 1, method: 'leave-one-out', inner_test_rows: 0, inner_median_factor_error: 0, scores: [] } };
 }
 
-function predictFit(model: ValueModel, category: string | null, tvl: number): { value: number; fit: RegressionFit } {
+function predictFit(model: ValueModel, category: string | null, tvl: number, k = model.selection.k): { value: number; fit: RegressionFit } {
   const fit = model.byCategory.get(CATEGORY_NAME(category)) ?? model.global;
-  const value = 10 ** (fit.intercept + fit.slope * Math.log10(Math.max(1, tvl)));
+  const fitLog = fit.intercept + fit.slope * Math.log10(Math.max(1, tvl));
+  const value = 10 ** (model.meanLog + k * (fitLog - model.meanLog));
   return { value: Math.min(model.fittedCap, Math.max(1, value)), fit };
 }
+
+const VALUE_K_GRID = [0, 0.1, 0.25, 0.4, 0.5, 0.65, 0.8, 1];
+const INNER_SALT = 0x6c8e;
+const INNER_FOLDS = 4;
+
+function innerSplits(protocols: SnapshotProtocol[]): Array<{ train: number[]; test: number[] }> {
+  return Array.from({ length: INNER_FOLDS }, (_, fold) => {
+    const train: number[] = [], test: number[] = [];
+    protocols.forEach((p, index) => (hash32(p.slug, INNER_SALT) % INNER_FOLDS === fold ? test : train).push(index));
+    return { train, test };
+  }).filter((split) => split.train.length > 0 && split.test.length > 0);
+}
+
+// Selection sees only this training sample. Every inner fold re-learns all curve statistics.
+function fitValueModel(protocols: SnapshotProtocol[], method: ValueSelection['method'] = 'leave-one-out'): ValueModel {
+  const comparators = protocols.filter(isComparator);
+  const factors = VALUE_K_GRID.map(() => [] as number[]);
+  // LOO keeps scarce training comparators; temporal evaluation nests earlier-only folds.
+  const splits = method === 'expanding-listing-date' ? dateSplits(comparators) : comparators.map((_, heldOut) => ({
+    train: comparators.map((_, i) => i).filter((i) => i !== heldOut), test: [heldOut],
+  }));
+  for (const split of splits) {
+    const curve = fitValueCurve(selectByIndices(comparators, split.train));
+    for (const index of split.test) {
+      const p = comparators[index]!;
+      VALUE_K_GRID.forEach((k, j) => {
+        const prediction = predictFit(curve, p.category, p.tvl_usd, k).value;
+        factors[j]!.push(Math.max(prediction / p.mcap_usd!, p.mcap_usd! / prediction));
+      });
+    }
+  }
+  const scores = VALUE_K_GRID.map((k, j) => ({ k, median_factor_error: median(factors[j]!) }));
+  const best = scores.slice().sort((a, b) => a.median_factor_error - b.median_factor_error || a.k - b.k)[0]!;
+  const model = fitValueCurve(protocols);
+  model.selection = { k: best.k, method, inner_test_rows: factors[0]!.length, inner_median_factor_error: round(best.median_factor_error, 6), scores: scores.map((s) => ({ k: s.k, median_factor_error: round(s.median_factor_error, 6) })) };
+  return model;
+}
+
+const ODDS_CHAINS = ['Ethereum', 'Solana', 'Arbitrum', 'Base', 'Optimism', 'Binance', 'Polygon', 'Avalanche', 'Bitcoin'];
 
 interface RawFeatureSet {
   names: string[];
@@ -316,14 +418,20 @@ interface RawFeatureSet {
   growthMedians: Array<{ category: string; median_pct: number }>;
 }
 
-function featureSet(protocols: SnapshotProtocol[], asOf: string, train?: number[]): RawFeatureSet {
-  const reference = train ? train.map((index) => protocols[index]!) : protocols;
-  const categoryNames = [...new Set(reference.map((p) => CATEGORY_NAME(p.category)))].sort(cmp);
+function featureSet(protocols: SnapshotProtocol[], asOf: string, reference: SnapshotProtocol[], spec: OddsSpec): RawFeatureSet {
+  const counts = new Map<string, number>();
+  for (const p of reference) counts.set(CATEGORY_NAME(p.category), (counts.get(CATEGORY_NAME(p.category)) ?? 0) + 1);
+  // Categories with fewer than 15 training records share one bucket; unseen categories use it too.
+  const common = new Set([...counts].filter(([, n]) => n >= 15).map(([name]) => name));
+  const categoryNames = spec.categories ? [...common].sort(cmp).concat('Rare / unseen') : [];
   const growthGroups = new Map<string, number[]>();
+  const tvlGroups = new Map<string, number[]>();
   const ages: number[] = [];
-  const ageGroups = new Map<string, number[]>();
   for (const p of reference) {
     const category = CATEGORY_NAME(p.category);
+    const tvls = tvlGroups.get(category) ?? [];
+    tvls.push(Math.log(Math.max(1, p.tvl_usd)));
+    tvlGroups.set(category, tvls);
     if (p.change_7d !== null && Number.isFinite(p.change_7d)) {
       const list = growthGroups.get(category) ?? [];
       list.push(p.change_7d);
@@ -332,28 +440,53 @@ function featureSet(protocols: SnapshotProtocol[], asOf: string, train?: number[
     const age = ageDays(asOf, p.listed_at);
     if (age !== null) {
       ages.push(age);
-      const list = ageGroups.get(category) ?? [];
-      list.push(age);
-      ageGroups.set(category, list);
     }
   }
   const globalGrowth = median([...growthGroups.values()].flat());
   const globalAge = median(ages);
-  const growthMedians = categoryNames.map((category) => ({ category, median_pct: growthGroups.get(category)?.length ? median(growthGroups.get(category)!) : globalGrowth }));
+  const globalTvl = median([...tvlGroups.values()].flat());
+  const tvlMap = new Map([...tvlGroups].map(([category, values]) => [category, median(values)]));
+  const growthMedians = [...counts.keys()].sort(cmp).map((category) => ({ category, median_pct: growthGroups.get(category)?.length ? median(growthGroups.get(category)!) : globalGrowth }));
   const growthMap = new Map(growthMedians.map((item) => [item.category, item.median_pct]));
+  const names = ['age_missing'];
+  if (spec.age === 'bands') names.push('age_180_to_364d', 'age_365_to_729d', 'age_730d_plus');
+  else {
+    names.push('ln_age_days_plus_one');
+    if (spec.age === 'piecewise') names.push('ln_age_hinge_180d', 'ln_age_hinge_365d', 'ln_age_hinge_730d');
+  }
+  if (spec.chains) names.push('chain_count');
+  if (spec.chain_identity) names.push(...ODDS_CHAINS.map((chain) => `chain:${chain}`));
+  if (spec.tvl === 'absolute' || spec.tvl === 'both') names.push('ln_tvl_usd');
+  if (spec.tvl === 'relative' || spec.tvl === 'both') names.push('ln_tvl_minus_category_median');
+  if (spec.age_tvl) names.push('ln_age_centered_x_ln_tvl_centered');
+  if (spec.growth) names.push('growth_minus_category_median_pct');
+  names.push(...categoryNames.map((name) => `category:${name}`));
   const rows = protocols.map((p) => {
     const category = CATEGORY_NAME(p.category);
     const baseGrowth = growthMap.get(category) ?? globalGrowth;
     const change = p.change_7d !== null && Number.isFinite(p.change_7d) ? p.change_7d : baseGrowth;
     const observedAge = ageDays(asOf, p.listed_at);
-    const categoryAges = ageGroups.get(category);
-    const age = observedAge ?? (categoryAges?.length ? median(categoryAges) : globalAge);
-    const features = [Math.log(Math.max(1, p.tvl_usd)), change - baseGrowth, Math.log(Math.max(0, age) + 1), p.chains.length];
-    for (const name of categoryNames) features.push(name === category ? 1 : 0);
+    const age = observedAge ?? globalAge;
+    const logAge = Math.log(age + 1);
+    const features = [observedAge === null ? 1 : 0];
+    if (spec.age === 'bands') features.push(+(observedAge !== null && age >= 180 && age < 365), +(observedAge !== null && age >= 365 && age < 730), +(observedAge !== null && age >= 730));
+    else {
+      features.push(logAge);
+      if (spec.age === 'piecewise') for (const knot of [180, 365, 730]) features.push(Math.max(0, logAge - Math.log(knot + 1)));
+    }
+    if (spec.chains) features.push(p.chains.length);
+    if (spec.chain_identity) for (const chain of ODDS_CHAINS) features.push(+p.chains.includes(chain));
+    const logTvl = Math.log(Math.max(1, p.tvl_usd));
+    if (spec.tvl === 'absolute' || spec.tvl === 'both') features.push(logTvl);
+    if (spec.tvl === 'relative' || spec.tvl === 'both') features.push(logTvl - (tvlMap.get(category) ?? globalTvl));
+    if (spec.age_tvl) features.push((logAge - Math.log(globalAge + 1)) * (logTvl - globalTvl));
+    if (spec.growth) features.push(Math.max(-100, Math.min(100, change - baseGrowth)));
+    const bucket = common.has(category) ? category : 'Rare / unseen';
+    for (const name of categoryNames) features.push(name === bucket ? 1 : 0);
     return features;
   });
   return {
-    names: ['ln_tvl_usd', 'growth_minus_category_median_pct', 'ln_age_days_plus_one', 'chain_count', ...categoryNames.map((name) => `category:${name}`)],
+    names,
     categories: categoryNames,
     rows,
     growthMedians,
@@ -368,7 +501,7 @@ interface LogisticFit {
   iterations: number;
 }
 
-function fitLogistic(rawRows: number[][], labels: number[], train: number[], l2 = 0.04, iterations = 1200): LogisticFit {
+function fitLogistic(rawRows: number[][], labels: number[], train: number[], l2 = 0.04): LogisticFit {
   const width = rawRows[0]?.length ?? 0;
   const means = new Array<number>(width).fill(0);
   const scales = new Array<number>(width).fill(1);
@@ -381,20 +514,49 @@ function fitLogistic(rawRows: number[][], labels: number[], train: number[], l2 
   const prior = Math.min(0.98, Math.max(0.02, positives / Math.max(1, train.length)));
   const weights = [Math.log(prior / (1 - prior)), ...new Array<number>(width).fill(0)];
   const vectors = rawRows.map((row) => [1, ...row.map((value, index) => (value - means[index]!) / scales[index]!)]);
-  const rate = 0.14;
-  for (let epoch = 0; epoch < iterations; epoch++) {
-    const gradient = new Array<number>(weights.length).fill(0);
+  const dim = weights.length;
+  let iterations = 0;
+  // Newton / IRLS solves the same mean log-loss + L2 objective without thousands of epochs.
+  for (; iterations < 30; iterations++) {
+    const gradient = new Float64Array(dim);
+    const hessian = Array.from({ length: dim }, () => new Float64Array(dim));
     for (const index of train) {
       const vector = vectors[index]!;
       let score = 0;
       for (let j = 0; j < weights.length; j++) score += weights[j]! * vector[j]!;
       const probability = sigmoid(score);
       const error = probability - labels[index]!;
-      for (let j = 0; j < weights.length; j++) gradient[j] += error * vector[j]! / Math.max(1, train.length);
+      const curvature = Math.max(1e-9, probability * (1 - probability));
+      for (let j = 0; j < dim; j++) {
+        gradient[j] += error * vector[j]! / Math.max(1, train.length);
+        for (let k = 0; k <= j; k++) hessian[j]![k] += curvature * vector[j]! * vector[k]! / Math.max(1, train.length);
+      }
     }
-    for (let j = 1; j < weights.length; j++) gradient[j] += l2 * weights[j]!;
-    const decay = 1 / (1 + epoch / 500);
-    for (let j = 0; j < weights.length; j++) weights[j] -= rate * decay * gradient[j]!;
+    for (let j = 0; j < dim; j++) {
+      if (j > 0) gradient[j] += l2 * weights[j]!;
+      hessian[j]![j] += j > 0 ? l2 + 1e-9 : 1e-9;
+      for (let k = 0; k < j; k++) hessian[k]![j] = hessian[j]![k]!;
+    }
+    // Cholesky factorization; ridge makes the standardized feature Hessian positive definite.
+    for (let j = 0; j < dim; j++) for (let k = 0; k <= j; k++) {
+      let sum = hessian[j]![k]!;
+      for (let h = 0; h < k; h++) sum -= hessian[j]![h]! * hessian[k]![h]!;
+      hessian[j]![k] = j === k ? Math.sqrt(Math.max(1e-12, sum)) : sum / hessian[k]![k]!;
+    }
+    const step = new Float64Array(dim);
+    for (let j = 0; j < dim; j++) {
+      let sum = gradient[j]!;
+      for (let k = 0; k < j; k++) sum -= hessian[j]![k]! * step[k]!;
+      step[j] = sum / hessian[j]![j]!;
+    }
+    for (let j = dim - 1; j >= 0; j--) {
+      let sum = step[j]!;
+      for (let k = j + 1; k < dim; k++) sum -= hessian[k]![j]! * step[k]!;
+      step[j] = sum / hessian[j]![j]!;
+    }
+    let maxStep = 0;
+    for (let j = 0; j < dim; j++) { weights[j] -= step[j]!; maxStep = Math.max(maxStep, Math.abs(step[j]!)); }
+    if (maxStep < 1e-7) { iterations++; break; }
   }
   return { weights, means, scales, l2, iterations };
 }
@@ -411,7 +573,7 @@ function logisticPrediction(model: LogisticFit, row: number[]): number {
   return sigmoid(score);
 }
 
-function scoreOdds(labels: number[], predictions: number[], slugs: string[], subset: number[]): OddsMetric {
+function scoreOdds(labels: number[], predictions: number[], slugs: string[], subset: number[], digits = 4): OddsMetric {
   const usable = subset.filter((index) => Number.isFinite(predictions[index]!));
   const positives = usable.reduce((sum, index) => sum + labels[index]!, 0);
   const negatives = usable.length - positives;
@@ -430,20 +592,74 @@ function scoreOdds(labels: number[], predictions: number[], slugs: string[], sub
   const ranked = usable.slice().sort((a, b) => predictions[b]! - predictions[a]! || cmp(slugs[a]!, slugs[b]!));
   const top = ranked.slice(0, Math.min(40, ranked.length));
   const precision = top.length ? top.reduce((sum, index) => sum + labels[index]!, 0) / top.length : 0;
-  return { auc: round(auc, 4), brier: round(brier, 4), precision_at_40: round(precision, 4), positives, test_rows: usable.length };
+  return { auc: round(auc, digits), brier: round(brier, digits), precision_at_40: round(precision, digits), positives, test_rows: usable.length };
 }
 
-function dateSplit(protocols: SnapshotProtocol[]): { train: number[]; test: number[] } {
+const ODDS_L2_GRID = [0.001, 0.003, 0.01, 0.04, 0.1, 0.3, 1, 3, 10];
+const ODDS_RECIPES: OddsSpec[] = (['log', 'bands', 'piecewise'] as const).flatMap((age) => [
+  { age, tvl: 'none', growth: false, chains: false, categories: false },
+  { age, tvl: 'none', growth: false, chains: true, categories: false },
+  { age, tvl: 'relative', growth: false, chains: true, categories: false },
+  { age, tvl: 'relative', growth: true, chains: true, categories: false },
+  { age, tvl: 'absolute', growth: true, chains: true, categories: false },
+  { age, tvl: 'relative', growth: true, chains: true, categories: true },
+  { age, tvl: 'none', growth: false, chains: true, categories: true },
+].map((spec) => ({ ...spec, chain_identity: false, age_tvl: false })) as OddsSpec[]).concat(
+  (['log', 'bands', 'piecewise'] as const).flatMap((age) => (['relative', 'both'] as const).flatMap((tvl) =>
+    [false, true].flatMap((categories) => [false, true].map((age_tvl) => ({
+      age, tvl, categories, age_tvl, growth: true, chains: true, chain_identity: true,
+    }))),
+  )),
+);
+
+function fitOddsModel(train: SnapshotProtocol[], protocols: SnapshotProtocol[], asOf: string): { features: RawFeatureSet; fit: LogisticFit; predictions: number[]; selection: OddsSelection } {
+  const labels = train.map((p) => +(p.mcap_usd !== null));
+  const slugs = train.map((p) => p.slug);
+  const indices = train.map((_, i) => i);
+  const splits = innerSplits(train);
+  let best: { spec: OddsSpec; l2: number; auc: number; brier: number } | undefined;
+  for (const spec of ODDS_RECIPES) {
+    const predictions = ODDS_L2_GRID.map(() => train.map(() => NaN));
+    for (const split of splits) {
+      const features = featureSet(train, asOf, selectByIndices(train, split.train), spec);
+      ODDS_L2_GRID.forEach((l2, j) => {
+        const fit = fitLogistic(features.rows, labels, split.train, l2);
+        for (const i of split.test) predictions[j]![i] = logisticPrediction(fit, features.rows[i]!);
+      });
+    }
+    ODDS_L2_GRID.forEach((l2, j) => {
+      const metric = scoreOdds(labels, predictions[j]!, slugs, indices, 8);
+      if (!best || metric.auc > best.auc || (metric.auc === best.auc && metric.brier < best.brier)) {
+        best = { spec, l2, auc: metric.auc, brier: metric.brier };
+      }
+    });
+  }
+  const chosen = best!;
+  const referenceFeatures = featureSet(train, asOf, train, chosen.spec);
+  const features = featureSet(protocols, asOf, train, chosen.spec);
+  const fit = fitLogistic(referenceFeatures.rows, labels, indices, chosen.l2);
+  return {
+    features, fit,
+    predictions: features.rows.map((row) => logisticPrediction(fit, row)),
+    selection: { recipe: chosen.spec, l2: chosen.l2, inner_auc: round(chosen.auc, 6), inner_brier: round(chosen.brier, 6), candidates: ODDS_RECIPES.length * ODDS_L2_GRID.length },
+  };
+}
+
+function dateSplits(protocols: SnapshotProtocol[]): Array<{ train: number[]; test: number[]; fraction: number; boundary: string; end: string | null }> {
   const dated = protocols
     .map((p, index) => ({ index, listedAt: p.listed_at, slug: p.slug }))
     .filter((row) => row.listedAt !== null && validDate(row.listedAt))
     .sort((a, b) => cmp(a.listedAt!, b.listedAt!) || cmp(a.slug, b.slug));
-  const cut = Math.max(1, Math.floor(dated.length * 0.8));
-  const boundary = dated[cut]!.listedAt!;
-  return {
-    train: dated.filter((row) => row.listedAt! < boundary).map((row) => row.index),
-    test: dated.filter((row) => row.listedAt! >= boundary).map((row) => row.index),
-  };
+  if (dated.length < 5) return [];
+  const boundaries = [1, 2, 3, 4].map((k) => dated[Math.floor(dated.length * k / 5)]!.listedAt!);
+  return boundaries.map((boundary, k) => {
+    const end = boundaries[k + 1] ?? null;
+    return {
+      fraction: (k + 1) / 5, boundary, end,
+      train: dated.filter((row) => row.listedAt! < boundary).map((row) => row.index),
+      test: dated.filter((row) => row.listedAt! >= boundary && (end === null || row.listedAt! < end)).map((row) => row.index),
+    };
+  }).filter((split) => split.train.length > 0 && split.test.length > 0);
 }
 
 function randomSplit(protocols: SnapshotProtocol[]): { train: number[]; test: number[] } {
@@ -455,87 +671,182 @@ function randomSplit(protocols: SnapshotProtocol[]): { train: number[]; test: nu
   return { train, test };
 }
 
-function evaluateLogistic(rawRows: number[][], labels: number[], protocols: SnapshotProtocol[], split: { train: number[]; test: number[] }): OddsMetric {
-  const fit = fitLogistic(rawRows, labels, split.train);
-  const predictions = rawRows.map((row) => logisticPrediction(fit, row));
-  return scoreOdds(labels, predictions, protocols.map((p) => p.slug), split.test);
-}
-
-function valuationError(train: SnapshotProtocol[], test: SnapshotProtocol[]): ValueMetric {
-  const fit = fitValueModel(train);
-  const tested = test.filter((p) => p.mcap_usd !== null && p.mcap_usd > 0 && p.tvl_usd > 0);
-  const factors = tested.map((p) => {
-    const predicted = predictFit(fit, p.category, p.tvl_usd).value;
-    return Math.max(predicted / p.mcap_usd!, p.mcap_usd! / predicted);
-  });
-  return { median_factor_error: round(median(factors), 3), test_rows: tested.length, comparator_rows: fit.global.n };
-}
-
-function valuationNoiseError(train: SnapshotProtocol[], test: SnapshotProtocol[]): ValueMetric {
-  const comparators = train.filter((p) => p.mcap_usd !== null && p.mcap_usd > 0);
-  const tested = test.filter((p) => p.mcap_usd !== null && p.mcap_usd > 0);
-  const fit = fitLine(comparators.map((p) => ({ x: hashUnit(p.slug, 0x45a1), y: Math.log10(p.mcap_usd!) })), 'Noise');
-  const cap = Math.max(1, ...comparators.map((p) => p.mcap_usd!));
-  const factors = tested.map((p) => {
-    const predicted = Math.max(1, Math.min(cap, 10 ** (fit.intercept + fit.slope * hashUnit(p.slug, 0x45a1))));
-    return Math.max(predicted / p.mcap_usd!, p.mcap_usd! / predicted);
-  });
-  return { median_factor_error: round(median(factors), 3), test_rows: tested.length, comparator_rows: comparators.length };
-}
-
 function selectByIndices(protocols: SnapshotProtocol[], indices: number[]): SnapshotProtocol[] {
   return indices.map((index) => protocols[index]!);
+}
+
+function comparatorRows(protocols: SnapshotProtocol[]): SnapshotProtocol[] {
+  return protocols.filter(isComparator);
+}
+
+function factorErrors(predictions: number[], actual: SnapshotProtocol[]): number[] {
+  return actual.map((p, index) => {
+    const predicted = Math.max(1, predictions[index]!);
+    return Math.max(predicted / p.mcap_usd!, p.mcap_usd! / predicted);
+  });
+}
+
+function valueMetric(factors: number[], comparatorCount: number): ValueMetric {
+  return { median_factor_error: round(median(factors), 3), test_rows: factors.length, comparator_rows: comparatorCount };
+}
+
+function predictValueSplit(train: SnapshotProtocol[], test: SnapshotProtocol[], method: ValueSelection['method'] = 'leave-one-out'): { metric: ValueMetric; factors: number[]; selection: ValueSelection; model: ValueModel } {
+  const fit = fitValueModel(train, method);
+  const tested = comparatorRows(test);
+  const factors = factorErrors(tested.map((p) => predictFit(fit, p.category, p.tvl_usd).value), tested);
+  return { metric: valueMetric(factors, fit.global.n), factors, selection: fit.selection, model: fit };
+}
+
+const NOISE_SALTS = [0x45a1, 0x1234, 0x9999, 0x0001, 0xabcd];
+
+function valueBaselines(train: SnapshotProtocol[], test: SnapshotProtocol[], salts = NOISE_SALTS): {
+  mean: { metric: ValueMetric; factors: number[] };
+  legacy: { metric: ValueMetric; factors: number[] };
+  perSalt: Array<{ salt: number; factors: number[] }>;
+} {
+  const training = comparatorRows(train);
+  const tested = comparatorRows(test);
+  const meanLog = training.length ? training.reduce((sum, p) => sum + Math.log10(p.mcap_usd!), 0) / training.length : 0;
+  const meanPrediction = Math.min(Math.max(1, ...training.map((p) => p.mcap_usd!)), 10 ** meanLog);
+  const meanFactors = factorErrors(tested.map(() => meanPrediction), tested);
+  const fits = salts.map((salt) => {
+    const line = fitLine(training.map((p) => ({ x: hashUnit(p.slug, salt), y: Math.log10(p.mcap_usd!) })), `Noise ${salt}`);
+    const cap = Math.max(1, ...training.map((p) => p.mcap_usd!));
+    const predictions = tested.map((p) => Math.max(1, Math.min(cap, 10 ** (line.intercept + line.slope * hashUnit(p.slug, salt)))));
+    return { salt, predictions, factors: factorErrors(predictions, tested) };
+  });
+  const legacy = fits.find((fit) => fit.salt === 0x45a1) ?? fits[0] ?? { factors: [], predictions: [] };
+  return {
+    mean: { metric: valueMetric(meanFactors, training.length), factors: meanFactors },
+    legacy: { metric: valueMetric(legacy.factors, training.length), factors: legacy.factors },
+    perSalt: fits.map(({ salt, factors }) => ({ salt, factors })),
+  };
+}
+
+function fitOddsOnSplit(protocols: SnapshotProtocol[], asOf: string, split: { train: number[]; test: number[] }): { metric: OddsMetric; predictions: number[]; selection: OddsSelection } {
+  const train = selectByIndices(protocols, split.train);
+  const fit = fitOddsModel(train, protocols, asOf);
+  const labels = protocols.map((p) => +(p.mcap_usd !== null));
+  return {
+    metric: scoreOdds(labels, fit.predictions, protocols.map((p) => p.slug), split.test),
+    predictions: fit.predictions,
+    selection: fit.selection,
+  };
+}
+
+function fitNoiseOddsOnSplit(protocols: SnapshotProtocol[], split: { train: number[]; test: number[] }): OddsMetric {
+  const labels = protocols.map((p) => +(p.mcap_usd !== null));
+  const rows = protocols.map((p) => [hashUnit(p.slug, 0x45a1) * 2 - 1, hashUnit(p.slug, 0xb723) * 2 - 1]);
+  const fit = fitLogistic(rows, labels, split.train);
+  const predictions = rows.map((row) => logisticPrediction(fit, row));
+  return scoreOdds(labels, predictions, protocols.map((p) => p.slug), split.test);
 }
 
 function validationSuite(snapshot: Snapshot): RadarData['validation'] {
   const protocols = snapshot.protocols;
   const labels = protocols.map((p) => (p.mcap_usd === null ? 0 : 1));
   const random = randomSplit(protocols);
-  const walk = dateSplit(protocols);
-  const noiseRows = protocols.map((p) => [hashUnit(p.slug, 0x45a1) * 2 - 1, hashUnit(p.slug, 0xb723) * 2 - 1]);
-  const noiseRandom = evaluateLogistic(noiseRows, labels, protocols, random);
-  const noiseWalk = evaluateLogistic(noiseRows, labels, protocols, walk);
-  const noiseFailed = noiseRandom.auc < 0.65 && noiseWalk.auc < 0.65;
+  const splits = dateSplits(protocols);
+  const randomOdds = fitOddsOnSplit(protocols, snapshot.as_of, random);
   const randomTrain = selectByIndices(protocols, random.train);
   const randomTest = selectByIndices(protocols, random.test);
-  const walkTrain = selectByIndices(protocols, walk.train);
-  const walkTest = selectByIndices(protocols, walk.test);
-  const randomValue = valuationError(randomTrain, randomTest);
-  const walkValue = valuationError(walkTrain, walkTest);
-  const randomValueNoise = valuationNoiseError(randomTrain, randomTest);
-  const walkValueNoise = valuationNoiseError(walkTrain, walkTest);
+  const randomValue = predictValueSplit(randomTrain, randomTest);
+  const randomBaselines = valueBaselines(randomTrain, randomTest);
+  const randomNoiseOdds = fitNoiseOddsOnSplit(protocols, random);
+  const pooledOddsPredictions = new Array<number>(protocols.length).fill(Number.NaN);
+  const pooledTestIndices: number[] = [];
+  const pooledValueFactors: number[] = [];
+  const pooledMeanFactors: number[] = [];
+  const pooledLegacyFactors: number[] = [];
+  const pooledSaltFactors = new Map(NOISE_SALTS.map((salt) => [salt, [] as number[]]));
+  const foldRows: ValidationFold[] = [];
+  let pooledComparatorCount = 0;
+  let pooledBaselineComparatorCount = 0;
+  for (const split of splits) {
+    const odds = fitOddsOnSplit(protocols, snapshot.as_of, split);
+    for (const index of split.test) {
+      pooledOddsPredictions[index] = odds.predictions[index]!;
+      pooledTestIndices.push(index);
+    }
+    const train = selectByIndices(protocols, split.train);
+    const test = selectByIndices(protocols, split.test);
+    const value = predictValueSplit(train, test, 'expanding-listing-date');
+    const baselines = valueBaselines(train, test);
+    pooledValueFactors.push(...value.factors);
+    pooledMeanFactors.push(...baselines.mean.factors);
+    pooledLegacyFactors.push(...baselines.legacy.factors);
+    pooledComparatorCount += value.model.global.n;
+    pooledBaselineComparatorCount += baselines.mean.metric.comparator_rows;
+    for (const { salt, factors } of baselines.perSalt) pooledSaltFactors.get(salt)!.push(...factors);
+    foldRows.push({
+      train_fraction: split.fraction,
+      train_before: split.boundary,
+      test_before: split.end,
+      train_rows: split.train.length,
+      odds: odds.metric,
+      valuation: value.metric,
+      odds_selection: odds.selection,
+      valuation_selection: value.selection,
+    });
+  }
+  const pooledOdds = scoreOdds(labels, pooledOddsPredictions, protocols.map((p) => p.slug), pooledTestIndices);
+  // Pooled noise odds metrics are scored on the same combined test rows and fold-specific predictions.
+  const pooledNoiseOddsPredictions = new Array<number>(protocols.length).fill(Number.NaN);
+  for (const split of splits) {
+    const rows = protocols.map((p) => [hashUnit(p.slug, 0x45a1) * 2 - 1, hashUnit(p.slug, 0xb723) * 2 - 1]);
+    const fit = fitLogistic(rows, labels, split.train);
+    for (const index of split.test) pooledNoiseOddsPredictions[index] = logisticPrediction(fit, rows[index]!);
+  }
+  const pooledNoiseOddsScored = scoreOdds(labels, pooledNoiseOddsPredictions, protocols.map((p) => p.slug), pooledTestIndices);
+  // Pool each salt's held-out errors first, then average the five median factor errors.
+  const meanWalk = valueMetric(pooledMeanFactors, pooledBaselineComparatorCount);
+  const legacyWalk = valueMetric(pooledLegacyFactors, pooledBaselineComparatorCount);
+  const pooledFoldSaltMetrics = NOISE_SALTS.map((salt) => ({ salt, metric: valueMetric(pooledSaltFactors.get(salt)!, pooledBaselineComparatorCount) }));
+  const average = (values: number[]): number => values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
+  const randomHashError = average(randomBaselines.perSalt.map(({ factors }) => median(factors)));
+  const pooledHashError = average(NOISE_SALTS.map((salt) => median(pooledSaltFactors.get(salt)!)));
+  const noiseWalk = { ...meanWalk, median_factor_error: round(pooledHashError, 3) };
+  const noiseRandom = { ...randomBaselines.mean.metric, median_factor_error: round(randomHashError, 3) };
+  const noiseFailed = randomNoiseOdds.auc < 0.65 && pooledNoiseOddsScored.auc < 0.65;
+  const perSalt = NOISE_SALTS.map((salt) => ({
+    salt,
+    random_factor_error: randomBaselines.perSalt.find((entry) => entry.salt === salt)?.factors.length ? round(median(randomBaselines.perSalt.find((entry) => entry.salt === salt)!.factors), 3) : 0,
+    pooled_factor_error: pooledFoldSaltMetrics.find((entry) => entry.salt === salt)?.metric.median_factor_error ?? 0,
+  }));
+  const valuationBeatsNoise = median(randomValue.factors) < median(randomBaselines.mean.factors) &&
+    median(randomValue.factors) < randomHashError &&
+    median(pooledValueFactors) < median(pooledMeanFactors) && median(pooledValueFactors) < pooledHashError;
   return {
     random: {
-      odds: evaluateLogistic(featureSet(protocols, snapshot.as_of, random.train).rows, labels, protocols, random),
-      valuation: randomValue,
+      odds: randomOdds.metric,
+      valuation: randomValue.metric,
+      odds_selection: randomOdds.selection,
+      valuation_selection: randomValue.selection,
     },
     walk_forward: {
-      odds: evaluateLogistic(featureSet(protocols, snapshot.as_of, walk.train).rows, labels, protocols, walk),
-      valuation: walkValue,
+      odds: pooledOdds,
+      valuation: valueMetric(pooledValueFactors, pooledComparatorCount),
+      folds: foldRows,
+      excluded_undated: protocols.length - protocols.filter((p) => p.listed_at !== null && validDate(p.listed_at)).length,
+      method: 'Four expanding-window listing-date folds. Each fold trains on all earlier dated rows and tests on the next date quintile; metrics pool each out-of-fold prediction once. Undated rows are excluded. The 80% train / latest-quintile single cutoff is fold 4.',
     },
     noise_control: {
-      random: noiseRandom,
-      walk_forward: noiseWalk,
-      valuation_random: randomValueNoise,
-      valuation_walk_forward: walkValueNoise,
-      valuation_beats_noise: randomValue.median_factor_error < randomValueNoise.median_factor_error && walkValue.median_factor_error < walkValueNoise.median_factor_error,
-      expected_failure: 'Odds noise AUC below 0.65 on both splits. Valuation noise is a separate benchmark; model superiority is reported, never assumed.',
+      random: randomNoiseOdds,
+      walk_forward: pooledNoiseOddsScored,
+      valuation_random: noiseRandom,
+      valuation_walk_forward: noiseWalk,
+      mean_random: randomBaselines.mean.metric,
+      mean_walk_forward: meanWalk,
+      legacy_single_salt_random: randomBaselines.legacy.metric,
+      legacy_single_salt_walk_forward: legacyWalk,
+      salts: NOISE_SALTS,
+      per_salt: perSalt,
+      aggregation: 'Arithmetic mean of the five salt-specific median factor errors. Each salt pools all four walk-forward out-of-fold quintiles before its median is computed. The mean predictor is the geometric mean market cap from each training split. Legacy salt 0x45a1 is comparison only; beats requires model < mean and model < multi-salt average on both splits, using unrounded errors.',
+      valuation_beats_noise: valuationBeatsNoise,
+      expected_failure: 'Hash-only odds control should stay below AUC 0.65. Valuation is compared against both the geometric-mean predictor and the average median factor error of five hash salts.',
       failed_as_expected: noiseFailed,
     },
   };
-}
-
-function ageMedianByCategory(protocols: SnapshotProtocol[], asOf: string): Map<string, number> {
-  const groups = new Map<string, number[]>();
-  for (const p of protocols) {
-    const age = ageDays(asOf, p.listed_at);
-    if (age === null) continue;
-    const key = CATEGORY_NAME(p.category);
-    const values = groups.get(key) ?? [];
-    values.push(age);
-    groups.set(key, values);
-  }
-  return new Map([...groups].map(([key, values]) => [key, median(values)]));
 }
 
 function farmEconomics(protocol: SnapshotProtocol): FarmEconomics {
@@ -684,16 +995,14 @@ export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: Rada
   }
 
   const valueModel = fitValueModel(snapshot.protocols);
-  const features = featureSet(snapshot.protocols, snapshot.as_of);
-  const labels = snapshot.protocols.map((p) => (p.mcap_usd === null ? 0 : 1));
-  const fullFit = fitLogistic(features.rows, labels, snapshot.protocols.map((_, index) => index));
+  const fullOdds = fitOddsModel(snapshot.protocols, snapshot.protocols, snapshot.as_of);
+  const features = fullOdds.features;
+  const fullFit = fullOdds.fit;
   const validation = validationSuite(snapshot);
-  const ageMedians = ageMedianByCategory(snapshot.protocols, snapshot.as_of);
-  const globalAge = median(snapshot.protocols.map((p) => ageDays(snapshot.as_of, p.listed_at)).filter((age): age is number => age !== null));
   const growthMap = new Map(features.growthMedians.map((item) => [item.category, item.median_pct]));
   const scored = [...selected.values()].map((protocol) => {
     const featureIndex = snapshot.protocols.indexOf(protocol);
-    const odds = logisticPrediction(fullFit, features.rows[featureIndex]!);
+    const odds = fullOdds.predictions[featureIndex]!;
     const { value: fitted, fit } = predictFit(valueModel, protocol.category, protocol.tvl_usd);
     const implied = Math.max(1, Math.round(fitted * odds));
     const category = CATEGORY_NAME(protocol.category);
@@ -739,15 +1048,15 @@ export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: Rada
   integrity.self_checks = selfChecks;
   integrity.self_check_score = Math.round(selfChecks.filter((check) => check.passed).length * 100 / selfChecks.length);
 
-  const categoryCoefficients = features.categories.map((category, index) => ({
+  const categoryCoefficients = features.categories.map((category) => ({
     category,
-    coefficient: round(fullFit.weights[index + 5] ?? 0, 5),
+    coefficient: round(fullFit.weights[features.names.indexOf(`category:${category}`) + 1] ?? 0, 5),
   }));
-  const featureCoefficients = features.names.slice(0, 4).map((feature, index) => ({
+  const featureCoefficients = features.names.filter((feature) => !feature.startsWith('category:')).map((feature) => ({
     feature,
-    coefficient: round(fullFit.weights[index + 1] ?? 0, 5),
+    coefficient: round(fullFit.weights[features.names.indexOf(feature) + 1] ?? 0, 5),
   }));
-  const positiveCount = labels.reduce((sum, label) => sum + label, 0);
+  const positiveCount = snapshot.protocols.filter((p) => p.mcap_usd !== null).length;
   const valuationSamples = snapshot.protocols
     .filter((p) => p.tvl_usd > 0 && p.mcap_usd !== null && p.mcap_usd > 0)
     .map((p) => ({ category: CATEGORY_NAME(p.category), log_tvl: Math.log10(p.tvl_usd), log_mcap: Math.log10(p.mcap_usd!) }));
@@ -755,21 +1064,26 @@ export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: Rada
     valuation: {
       comparator_count: valueModel.global.n,
       fitted_cap_usd: valueModel.fittedCap,
+      prediction_k: valueModel.selection.k,
+      train_mean_log_mcap: valueModel.meanLog,
+      selection: valueModel.selection,
       global: { ...valueModel.global, slope: round(valueModel.global.slope, 5), intercept: round(valueModel.global.intercept, 5) },
       categories: valueModel.categories.map((fit) => ({ ...fit, slope: round(fit.slope, 5), intercept: round(fit.intercept, 5), raw_slope: round(fit.raw_slope, 5), shrinkage: round(fit.shrinkage, 4) })),
-      equation: 'log10(mcap_usd) = category_intercept + category_slope × log10(tvl_usd)',
-      fit_definition: 'Positive-mcap OLS; slope weight = n/(n+18) × Sxx/(Sxx+1), where Sxx is centered log10(TVL) spread. Category centers also shrink with n/(n+18). Fitted values cannot exceed the maximum training mcap; each held-out split learns its own cap.',
+      equation: 'prediction_log10 = train_mean_log_mcap + k × (category_fit_log10 − train_mean_log_mcap)',
+      fit_definition: 'Positive-mcap OLS; slope weight = n/(n+18) × Sxx/(Sxx+1), where Sxx is centered log10(TVL) spread. Category centers also shrink with n/(n+18). Inner CV minimizes pooled median factor error over training comparators: leave-one-out for the full/random fits, expanding listing-date folds for temporal fits. Every inner fold learns its own curve, mean, and cap. Predictions are capped at the maximum training mcap.',
     },
     odds: {
       label: 'Y = 1 when mcap_usd is recorded; Y = 0 when it is null.',
       positives: positiveCount,
-      negatives: labels.length - positiveCount,
+      negatives: snapshot.protocols.length - positiveCount,
       l2: fullFit.l2,
       iterations: fullFit.iterations,
-      numeric_features: features.names.slice(0, 4),
+      numeric_features: features.names.filter((feature) => !feature.startsWith('category:')),
       category_coefficients: categoryCoefficients,
       feature_coefficients: featureCoefficients,
       growth_medians: features.growthMedians,
+      selection: fullOdds.selection,
+      selection_method: 'The feature recipe and L2 penalty are selected together by pooled out-of-fold AUC over four deterministic hash folds (same hash partition used for inner model selection); Brier breaks exact AUC ties.',
     },
     farm_assumptions: {
       t_bill_apy_pct: 4.2,

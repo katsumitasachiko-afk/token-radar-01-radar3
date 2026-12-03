@@ -10,6 +10,12 @@ Status repo: commit **`4668814`** (working tree bersih pada saat check final;
 file laporan ini ditulis setelah check, belum di-commit).
 **TIDAK ADA submit / challenge / attest.** Target submit v1 paling lambat 7 Des 2026.
 
+Koreksi audit model: slope/intercept global pada laporan awal tertukar dengan
+koefisien kategori Onchain Capital Allocator. Angka global yang direproduksi dari
+kedua snapshot adalah 0,52227 / 3,02467. Hasil model terbaru dan validasi pooled
+ada di [MODEL-FIX-REPORT.md](MODEL-FIX-REPORT.md); metrik lain di bawah adalah
+catatan build awal, bukan hasil perbaikan terbaru.
+
 ## Board — kebersihan
 
 - Baris board: **178** (40 watchlist + 138 clean below-floor).
@@ -29,7 +35,7 @@ file laporan ini ditulis setelah check, belum di-commit).
 
 - Valuasi log-log per kategori + shrinkage (bobot n/(n+18) × Sxx/(Sxx+1),
   fitted value dicap pada mcap latih maks $2.646.363.290; slope global
-  0,52219, intercept 2,95733). Odds: regresi logistik L2 dari umur
+  0,52227, intercept 3,02467). Odds: regresi logistik L2 dari umur
   (tanpa leakage mcap/gecko/symbol). Implied value = nilai terfit × odds.
 - Top 5 implied value: lightning-network **$11.888.318** (TVL $217.862.346,
   odds 0,560823); steakhouse-financial $7.200.581; veda $7.152.514;
